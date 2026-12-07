@@ -14,6 +14,16 @@ class EspacioSerializer(serializers.ModelSerializer):
         model = Espacio
         fields = ["id", "nombre", "tipo", "capacidad", "tarifa_hora", "activo"]
 
+    def validate(self, attrs):
+        instance = self.instance or Espacio()
+        for attr, value in attrs.items():
+            setattr(instance, attr, value)
+        try:
+            instance.full_clean()
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict or exc.messages)
+        return attrs
+
 
 class ReservaSerializer(serializers.ModelSerializer):
     usuario_nombre = serializers.CharField(source="usuario.nombre", read_only=True)
