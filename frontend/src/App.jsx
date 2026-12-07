@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import api from "./api/axios";
 
 const INITIAL_USUARIO = {
@@ -10,8 +10,8 @@ const INITIAL_USUARIO = {
 const INITIAL_ESPACIO = {
   nombre: "",
   tipo: "CANCHA",
-  capacidad: "10",
-  tarifa_hora: "15000",
+  capacidad: "40",
+  tarifa_hora: "25000",
   activo: true,
 };
 
@@ -19,8 +19,8 @@ const INITIAL_RESERVA = {
   usuario: "",
   espacio: "",
   fecha: "",
-  hora_inicio: "",
-  hora_fin: "",
+  hora_inicio: "10:00",
+  hora_fin: "11:00",
   estado: "CONFIRMADA",
 };
 
@@ -33,6 +33,33 @@ function formatApiError(err, fallback) {
   return Object.entries(data)
     .map(([campo, msgs]) => `${campo}: ${Array.isArray(msgs) ? msgs.join(", ") : msgs}`)
     .join(" | ");
+}
+
+function hhmmToMinutos(hhmm, esMadrugada = false) {
+  if (!hhmm || !hhmm.includes(":")) return null;
+  const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  let total = h * 60 + m;
+  if (esMadrugada && h <= 2) {
+    total += 24 * 60;
+  }
+  return total;
+}
+
+function rangoReservaMinutos(fecha, horaInicio, horaFin) {
+  const iniBase = hhmmToMinutos(horaInicio, false);
+  const finBase = hhmmToMinutos(horaFin, false);
+  if (iniBase === null || finBase === null) return null;
+
+  const cruzaMedianoche = finBase <= iniBase;
+  const ini = hhmmToMinutos(horaInicio, false);
+  const fin = hhmmToMinutos(horaFin, cruzaMedianoche);
+  return { fecha, ini, fin };
+}
+
+function hayChoque(r1, r2) {
+  if (!r1 || !r2 || r1.fecha !== r2.fecha) return false;
+  return r1.ini < r2.fin && r2.ini < r1.fin;
 }
 
 export default function App() {
@@ -79,6 +106,48 @@ export default function App() {
   useEffect(() => {
     cargarTodo();
   }, []);
+
+  const totalCanchas = useMemo(
+    () => espacios.filter((e) => e.tipo === "CANCHA").length,
+    [espacios]
+  );
+  const totalSalas = useMemo(
+    () => espacios.filter((e) => e.tipo === "SALA").length,
+    [espacios]
+  );
+
+  // Espacios ocupados en el bloque seleccionado de la reserva actual
+  const espaciosOcupadosIds = useMemo(() => {
+    const rangoActual = rangoReservaMinutos(
+      reservaForm.fecha,
+      reservaForm.hora_inicio,
+      reservaForm.hora_fin
+    );
+    if (!rangoActual) return new Set();
+
+    const ocupados = new Set();
+    for (const r of reservas) {
+      if (editingReservaId && r.id === editingReservaId) continue;
+      if (r.estado === "CANCELADA") continue;
+      const rangoExistente = rangoReservaMinutos(r.fecha, r.hora_inicio, r.hora_fin);
+      if (hayChoque(rangoActual, rangoExistente)) {
+        ocupados.add(Number(r.espacio));
+      }
+    }
+    return ocupados;
+  }, [
+    reservas,
+    reservaForm.fecha,
+    reservaForm.hora_inicio,
+    reservaForm.hora_fin,
+    editingReservaId,
+  ]);
+
+  const canchasActivas = espacios.filter((e) => e.tipo === "CANCHA" && e.activo);
+  const salasActivas = espacios.filter((e) => e.tipo === "SALA" && e.activo);
+
+  const canchasLibres = canchasActivas.filter((e) => !espaciosOcupadosIds.has(Number(e.id))).length;
+  const salasLibres = salasActivas.filter((e) => !espaciosOcupadosIds.has(Number(e.id))).length;
 
   // --- USUARIOS ---
   const guardarUsuario = async (e) => {
@@ -260,7 +329,7 @@ export default function App() {
             setMensaje(null);
           }}
         >
-          Espacios ({espacios.length})
+          Espacios ({espacios.length}/20)
         </button>
         <button
           type="button"
@@ -374,6 +443,10 @@ export default function App() {
         <div className="grid">
           <form onSubmit={guardarEspacio} className="card">
             <h2>{editingEspacioId ? "Editar espacio" : "Nuevo espacio"}</h2>
+            <p className="hint">
+              Cupo máximo: <strong>10 canchas</strong> ({totalCanchas}/10) y{" "}
+              <strong>10 salas</strong> ({totalSalas}/10).
+            </p>
 
             <label>
               Nombre
@@ -381,7 +454,7 @@ export default function App() {
                 type="text"
                 value={espacioForm.nombre}
                 onChange={(e) => setEspacioForm({ ...espacioForm, nombre: e.target.value })}
-                placeholder="Cancha Fútbol 1"
+                placeholder="Cancha Fútbol 11 #1"
                 required
               />
             </label>
@@ -392,8 +465,12 @@ export default function App() {
                 value={espacioForm.tipo}
                 onChange={(e) => setEspacioForm({ ...espacioForm, tipo: e.target.value })}
               >
-                <option value="CANCHA">Cancha</option>
-                <option value="SALA">Sala</option>
+                <option value="CANCHA" disabled={!editingEspacioId && totalCanchas >= 10}>
+                  Cancha {totalCanchas >= 10 && !editingEspacioId ? "(Máximo 10 alcanzado)" : ""}
+                </option>
+                <option value="SALA" disabled={!editingEspacioId && totalSalas >= 10}>
+                  Sala {totalSalas >= 10 && !editingEspacioId ? "(Máximo 10 alcanzado)" : ""}
+                </option>
               </select>
             </label>
 
@@ -497,6 +574,11 @@ export default function App() {
         <div className="grid">
           <form onSubmit={guardarReserva} className="card">
             <h2>{editingReservaId ? "Editar reserva" : "Nueva reserva"}</h2>
+            <p className="hint">
+              Horario permitido: <strong>10:00 a 02:00 hrs</strong>. Disponibles en el bloque
+              actual: <strong>{canchasLibres}/{canchasActivas.length} canchas</strong> y{" "}
+              <strong>{salasLibres}/{salasActivas.length} salas</strong>.
+            </p>
 
             <label>
               Usuario
@@ -509,22 +591,6 @@ export default function App() {
                 {usuarios.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Espacio (Cancha / Sala)
-              <select
-                value={reservaForm.espacio}
-                onChange={(e) => setReservaForm({ ...reservaForm, espacio: e.target.value })}
-                required
-              >
-                <option value="">Selecciona espacio...</option>
-                {espacios.map((esp) => (
-                  <option key={esp.id} value={esp.id}>
-                    {esp.nombre} ({esp.tipo}) — ${Number(esp.tarifa_hora).toLocaleString("es-CL")}/h
                   </option>
                 ))}
               </select>
@@ -563,6 +629,28 @@ export default function App() {
                 />
               </label>
             </div>
+
+            <label>
+              Espacio (Cancha / Sala)
+              <select
+                value={reservaForm.espacio}
+                onChange={(e) => setReservaForm({ ...reservaForm, espacio: e.target.value })}
+                required
+              >
+                <option value="">Selecciona espacio...</option>
+                {espacios.map((esp) => {
+                  const ocupado = espaciosOcupadosIds.has(Number(esp.id));
+                  const noDisponible = !esp.activo || ocupado;
+                  return (
+                    <option key={esp.id} value={esp.id} disabled={noDisponible}>
+                      {esp.nombre} ({esp.tipo}, cap. {esp.capacidad}) — $
+                      {Number(esp.tarifa_hora).toLocaleString("es-CL")}/h
+                      {!esp.activo ? " [Inactivo]" : ocupado ? " [Ocupado en este horario]" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
 
             <label>
               Estado
