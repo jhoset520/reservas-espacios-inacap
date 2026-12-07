@@ -1,34 +1,28 @@
 [
-{
-  "model": "reservas.usuario",
-  "pk": 1,
-  "fields": {
-    "nombre": "Carlos Perez",
-    "telefono": "+56999306897",
-    "email": "carlitos@gmail.com"
-  }
-},
-{
-  "model": "reservas.espacio",
-  "pk": 1,
-  "fields": {
-    "nombre": "Cancha Futbol",
-    "tipo": "CANCHA",
-    "capacidad": 11,
-    "tarifa_hora": "15000",
-    "activo": true
-  }
-},
-{
-  "model": "reservas.reserva",
-  "pk": 1,
-  "fields": {
-    "usuario": 1,
-    "espacio": 1,
-    "fecha": "2026-12-16",
-    "hora_inicio": "11:30:00",
-    "hora_fin": "13:30:00",
-    "estado": "CONFIRMADA"
-  }
-}
+  {"model": "reservas.usuario", "pk": 1, "fields": {"nombre": "Carlos Perez", "telefono": "+56912345678", "email": "carlos@ejemplo.cl"}},
+  {"model": "reservas.usuario", "pk": 2, "fields": {"nombre": "Camila Rojas", "telefono": "+56987654321", "email": "camila@ejemplo.cl"}},
+
+  {"model": "reservas.espacio", "pk": 1, "fields": {"nombre": "Cancha Futbol 11 #1", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "35000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 2, "fields": {"nombre": "Cancha Futbol 11 #2", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "35000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 3, "fields": {"nombre": "Cancha Futbol 11 #3", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "35000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 4, "fields": {"nombre": "Cancha Futbol 11 #4", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "35000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 5, "fields": {"nombre": "Cancha Futbol 11 #5", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "35000", "activo": true}},
+
+  {"model": "reservas.espacio", "pk": 6, "fields": {"nombre": "Cancha Futbolito #1", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "22000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 7, "fields": {"nombre": "Cancha Futbolito #2", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "22000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 8, "fields": {"nombre": "Cancha Futbolito #3", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "22000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 9, "fields": {"nombre": "Cancha Futbolito #4", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "22000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 10, "fields": {"nombre": "Cancha Futbolito #5", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "22000", "activo": true}},
+
+  {"model": "reservas.espacio", "pk": 11, "fields": {"nombre": "Sala Eventos #1", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "25000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 12, "fields": {"nombre": "Sala Eventos #2", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "25000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 13, "fields": {"nombre": "Sala Eventos #3", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "25000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 14, "fields": {"nombre": "Sala Eventos #4", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "25000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 15, "fields": {"nombre": "Sala Eventos #5", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "25000", "activo": true}},
+
+  {"model": "reservas.espacio", "pk": 16, "fields": {"nombre": "Salon Principal #1", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "45000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 17, "fields": {"nombre": "Salon Principal #2", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "45000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 18, "fields": {"nombre": "Salon Principal #3", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "45000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 19, "fields": {"nombre": "Salon Principal #4", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "45000", "activo": true}},
+  {"model": "reservas.espacio", "pk": 20, "fields": {"nombre": "Salon Principal #5", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "45000", "activo": true}}
 ]
