@@ -1,0 +1,34 @@
+[
+{
+  "model": "reservas.usuario",
+  "pk": 1,
+  "fields": {
+    "nombre": "Carlos Perez",
+    "telefono": "+56999306897",
+    "email": "carlitos@gmail.com"
+  }
+},
+{
+  "model": "reservas.espacio",
+  "pk": 1,
+  "fields": {
+    "nombre": "Cancha Futbol",
+    "tipo": "CANCHA",
+    "capacidad": 11,
+    "tarifa_hora": "15000",
+    "activo": true
+  }
+},
+{
+  "model": "reservas.reserva",
+  "pk": 1,
+  "fields": {
+    "usuario": 1,
+    "espacio": 1,
+    "fecha": "2026-12-16",
+    "hora_inicio": "11:30:00",
+    "hora_fin": "13:30:00",
+    "estado": "CONFIRMADA"
+  }
+}
+]
