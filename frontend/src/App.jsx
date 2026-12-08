@@ -1,6 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "./api/axios";
 
+const CATALOGO_ESPACIOS = [
+  { nombre: "Cancha 1 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
+  { nombre: "Cancha 2 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
+  { nombre: "Cancha 3 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
+  { nombre: "Cancha 4 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
+  { nombre: "Cancha 5 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
+
+  { nombre: "Cancha 1 / Futbolito", tipo: "CANCHA", maxCapacidad: 20, tarifa: 20000 },
+  { nombre: "Cancha 2 / Futbolito", tipo: "CANCHA", maxCapacidad: 20, tarifa: 20000 },
+  { nombre: "Cancha 3 / Futbolito", tipo: "CANCHA", maxCapacidad: 20, tarifa: 20000 },
+  { nombre: "Cancha 4 / Futbolito", tipo: "CANCHA", maxCapacidad: 20, tarifa: 20000 },
+  { nombre: "Cancha 5 / Futbolito", tipo: "CANCHA", maxCapacidad: 20, tarifa: 20000 },
+
+  { nombre: "Sala 1 / Capacidad 50", tipo: "SALA", maxCapacidad: 50, tarifa: 70000 },
+  { nombre: "Sala 2 / Capacidad 50", tipo: "SALA", maxCapacidad: 50, tarifa: 70000 },
+  { nombre: "Sala 3 / Capacidad 50", tipo: "SALA", maxCapacidad: 50, tarifa: 70000 },
+  { nombre: "Sala 4 / Capacidad 50", tipo: "SALA", maxCapacidad: 50, tarifa: 70000 },
+  { nombre: "Sala 5 / Capacidad 50", tipo: "SALA", maxCapacidad: 50, tarifa: 70000 },
+
+  { nombre: "Sala 1 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
+  { nombre: "Sala 2 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
+  { nombre: "Sala 3 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
+  { nombre: "Sala 4 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
+  { nombre: "Sala 5 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
+];
+
 const INITIAL_USUARIO = {
   nombre: "",
   telefono: "",
@@ -8,10 +34,10 @@ const INITIAL_USUARIO = {
 };
 
 const INITIAL_ESPACIO = {
-  nombre: "",
-  tipo: "CANCHA",
-  capacidad: "40",
-  tarifa_hora: "25000",
+  nombre: CATALOGO_ESPACIOS[0].nombre,
+  tipo: CATALOGO_ESPACIOS[0].tipo,
+  capacidad: String(CATALOGO_ESPACIOS[0].maxCapacidad),
+  tarifa_hora: String(CATALOGO_ESPACIOS[0].tarifa),
   activo: true,
 };
 
@@ -21,6 +47,7 @@ const INITIAL_RESERVA = {
   fecha: "",
   hora_inicio: "10:00",
   hora_fin: "11:00",
+  personas: "10",
   estado: "CONFIRMADA",
 };
 
@@ -63,7 +90,7 @@ function hayChoque(r1, r2) {
 }
 
 export default function App() {
-  const [tab, setTab] = useState("usuarios");
+  const [tab, setTab] = useState("reservas");
 
   const [usuarios, setUsuarios] = useState([]);
   const [espacios, setEspacios] = useState([]);
@@ -116,7 +143,47 @@ export default function App() {
     [espacios]
   );
 
-  // Espacios ocupados en el bloque seleccionado de la reserva actual
+  // Regla del item seleccionado en la pestaña Espacios
+  const reglaCatalogoEspacio = useMemo(() => {
+    return (
+      CATALOGO_ESPACIOS.find((item) => item.nombre === espacioForm.nombre) ||
+      CATALOGO_ESPACIOS[0]
+    );
+  }, [espacioForm.nombre]);
+
+  // Espacio seleccionado en la pestaña Reservas
+  const espacioSeleccionadoReserva = useMemo(() => {
+    return espacios.find((e) => Number(e.id) === Number(reservaForm.espacio)) || null;
+  }, [espacios, reservaForm.espacio]);
+
+  const maxPersonasReserva = espacioSeleccionadoReserva
+    ? Number(espacioSeleccionadoReserva.capacidad)
+    : 100;
+
+  // Cálculo automático de horas y monto total en Reservas
+  const resumenPrecioReserva = useMemo(() => {
+    if (!espacioSeleccionadoReserva) return null;
+    const rango = rangoReservaMinutos(
+      reservaForm.fecha || "2026-01-01",
+      reservaForm.hora_inicio,
+      reservaForm.hora_fin
+    );
+    if (!rango || rango.fin <= rango.ini) return null;
+    const horas = (rango.fin - rango.ini) / 60;
+    const tarifa = Number(espacioSeleccionadoReserva.tarifa_hora);
+    return {
+      horas,
+      tarifa,
+      total: Math.round(horas * tarifa),
+    };
+  }, [
+    espacioSeleccionadoReserva,
+    reservaForm.fecha,
+    reservaForm.hora_inicio,
+    reservaForm.hora_fin,
+  ]);
+
+  // Espacios ocupados en el bloque seleccionado
   const espaciosOcupadosIds = useMemo(() => {
     const rangoActual = rangoReservaMinutos(
       reservaForm.fecha,
@@ -194,24 +261,48 @@ export default function App() {
   };
 
   // --- ESPACIOS ---
+  const seleccionarCatalogoEspacio = (nombreSeleccionado) => {
+    const item = CATALOGO_ESPACIOS.find((c) => c.nombre === nombreSeleccionado);
+    if (!item) return;
+    setEspacioForm({
+      ...espacioForm,
+      nombre: item.nombre,
+      tipo: item.tipo,
+      capacidad: String(item.maxCapacidad),
+      tarifa_hora: String(item.tarifa),
+    });
+  };
+
   const guardarEspacio = async (e) => {
     e.preventDefault();
     setSaving(true);
     setMensaje(null);
+
+    const capNum = Number(espacioForm.capacidad);
+    if (capNum < 1 || capNum > reglaCatalogoEspacio.maxCapacidad) {
+      setSaving(false);
+      setMensaje({
+        tipo: "error",
+        texto: `La capacidad para ${reglaCatalogoEspacio.nombre} debe estar entre 1 y ${reglaCatalogoEspacio.maxCapacidad} personas.`,
+      });
+      return;
+    }
+
     const payload = {
-      nombre: espacioForm.nombre.trim(),
-      tipo: espacioForm.tipo,
-      capacidad: Number(espacioForm.capacidad),
-      tarifa_hora: Number(espacioForm.tarifa_hora),
+      nombre: reglaCatalogoEspacio.nombre,
+      tipo: reglaCatalogoEspacio.tipo,
+      capacidad: capNum,
+      tarifa_hora: reglaCatalogoEspacio.tarifa,
       activo: Boolean(espacioForm.activo),
     };
+
     try {
       if (editingEspacioId) {
         await api.put(`/espacios/${editingEspacioId}/`, payload);
         setMensaje({ tipo: "ok", texto: "Espacio actualizado." });
       } else {
         await api.post("/espacios/", payload);
-        setMensaje({ tipo: "ok", texto: "Espacio creado." });
+        setMensaje({ tipo: "ok", texto: "Espacio agregado al recinto." });
       }
       setEspacioForm(INITIAL_ESPACIO);
       setEditingEspacioId(null);
@@ -224,12 +315,13 @@ export default function App() {
   };
 
   const editarEspacio = (esp) => {
+    const item = CATALOGO_ESPACIOS.find((c) => c.nombre === esp.nombre);
     setEditingEspacioId(esp.id);
     setEspacioForm({
-      nombre: esp.nombre || "",
-      tipo: esp.tipo || "CANCHA",
-      capacidad: String(esp.capacidad ?? "10"),
-      tarifa_hora: String(esp.tarifa_hora ?? "0"),
+      nombre: esp.nombre || CATALOGO_ESPACIOS[0].nombre,
+      tipo: item ? item.tipo : esp.tipo || "CANCHA",
+      capacidad: String(esp.capacidad ?? (item ? item.maxCapacidad : 20)),
+      tarifa_hora: String(item ? item.tarifa : esp.tarifa_hora ?? 20000),
       activo: Boolean(esp.activo),
     });
   };
@@ -247,10 +339,32 @@ export default function App() {
   };
 
   // --- RESERVAS ---
+  const seleccionarEspacioReserva = (espacioId) => {
+    const esp = espacios.find((e) => Number(e.id) === Number(espacioId));
+    const tope = esp ? Number(esp.capacidad) : 100;
+    const personasActuales = Number(reservaForm.personas) || 1;
+    setReservaForm({
+      ...reservaForm,
+      espacio: espacioId,
+      personas: String(Math.min(personasActuales, tope)),
+    });
+  };
+
   const guardarReserva = async (e) => {
     e.preventDefault();
     setSaving(true);
     setMensaje(null);
+
+    const cantPersonas = Number(reservaForm.personas);
+    if (espacioSeleccionadoReserva && (cantPersonas < 1 || cantPersonas > maxPersonasReserva)) {
+      setSaving(false);
+      setMensaje({
+        tipo: "error",
+        texto: `El máximo permitido para ${espacioSeleccionadoReserva.nombre} es de ${maxPersonasReserva} personas.`,
+      });
+      return;
+    }
+
     const payload = {
       usuario: Number(reservaForm.usuario),
       espacio: Number(reservaForm.espacio),
@@ -259,6 +373,7 @@ export default function App() {
       hora_fin: reservaForm.hora_fin,
       estado: reservaForm.estado,
     };
+
     try {
       if (editingReservaId) {
         await api.put(`/reservas/${editingReservaId}/`, payload);
@@ -278,6 +393,7 @@ export default function App() {
   };
 
   const editarReserva = (r) => {
+    const esp = espacios.find((e) => Number(e.id) === Number(r.espacio));
     setEditingReservaId(r.id);
     setReservaForm({
       usuario: String(r.usuario ?? ""),
@@ -285,6 +401,7 @@ export default function App() {
       fecha: r.fecha || "",
       hora_inicio: (r.hora_inicio || "").slice(0, 5),
       hora_fin: (r.hora_fin || "").slice(0, 5),
+      personas: String(esp ? esp.capacidad : 10),
       estado: r.estado || "CONFIRMADA",
     });
   };
@@ -313,13 +430,13 @@ export default function App() {
       <nav className="tabs">
         <button
           type="button"
-          className={tab === "usuarios" ? "active" : ""}
+          className={tab === "reservas" ? "active" : ""}
           onClick={() => {
-            setTab("usuarios");
+            setTab("reservas");
             setMensaje(null);
           }}
         >
-          Usuarios ({usuarios.length})
+          Reservas ({reservas.length})
         </button>
         <button
           type="button"
@@ -333,13 +450,13 @@ export default function App() {
         </button>
         <button
           type="button"
-          className={tab === "reservas" ? "active" : ""}
+          className={tab === "usuarios" ? "active" : ""}
           onClick={() => {
-            setTab("reservas");
+            setTab("usuarios");
             setMensaje(null);
           }}
         >
-          Reservas ({reservas.length})
+          Usuarios ({usuarios.length})
         </button>
       </nav>
 
@@ -442,44 +559,75 @@ export default function App() {
       {tab === "espacios" && (
         <div className="grid">
           <form onSubmit={guardarEspacio} className="card">
-            <h2>{editingEspacioId ? "Editar espacio" : "Nuevo espacio"}</h2>
+            <h2>{editingEspacioId ? "Configurar espacio" : "Habilitar espacio del catálogo"}</h2>
             <p className="hint">
               Cupo máximo: <strong>10 canchas</strong> ({totalCanchas}/10) y{" "}
-              <strong>10 salas</strong> ({totalSalas}/10).
+              <strong>10 salas</strong> ({totalSalas}/10). Tarifas fijas automáticas.
             </p>
 
             <label>
-              Nombre
-              <input
-                type="text"
-                value={espacioForm.nombre}
-                onChange={(e) => setEspacioForm({ ...espacioForm, nombre: e.target.value })}
-                placeholder="Cancha Fútbol 11 #1"
-                required
-              />
-            </label>
-
-            <label>
-              Tipo
+              Seleccionar Cancha o Sala
               <select
-                value={espacioForm.tipo}
-                onChange={(e) => setEspacioForm({ ...espacioForm, tipo: e.target.value })}
+                value={espacioForm.nombre}
+                onChange={(e) => seleccionarCatalogoEspacio(e.target.value)}
               >
-                <option value="CANCHA" disabled={!editingEspacioId && totalCanchas >= 10}>
-                  Cancha {totalCanchas >= 10 && !editingEspacioId ? "(Máximo 10 alcanzado)" : ""}
-                </option>
-                <option value="SALA" disabled={!editingEspacioId && totalSalas >= 10}>
-                  Sala {totalSalas >= 10 && !editingEspacioId ? "(Máximo 10 alcanzado)" : ""}
-                </option>
+                <optgroup label="Canchas Fútbol 11 (Máx. 40 pers. — $40.000/h)">
+                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Fútbol 11")).map((c) => {
+                    const yaExiste =
+                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
+                    return (
+                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
+                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+
+                <optgroup label="Canchas Futbolito (Máx. 20 pers. — $20.000/h)">
+                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Futbolito")).map((c) => {
+                    const yaExiste =
+                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
+                    return (
+                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
+                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+
+                <optgroup label="Salas 50 personas (Máx. 50 pers. — $70.000/h)">
+                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Capacidad 50")).map((c) => {
+                    const yaExiste =
+                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
+                    return (
+                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
+                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+
+                <optgroup label="Salas 100 personas (Máx. 100 pers. — $120.000/h)">
+                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Capacidad 100")).map((c) => {
+                    const yaExiste =
+                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
+                    return (
+                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
+                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
+                      </option>
+                    );
+                  })}
+                </optgroup>
               </select>
             </label>
 
             <div className="row">
               <label>
-                Capacidad
+                Capacidad máxima (tope: {reglaCatalogoEspacio.maxCapacidad})
                 <input
                   type="number"
                   min="1"
+                  max={reglaCatalogoEspacio.maxCapacidad}
                   value={espacioForm.capacidad}
                   onChange={(e) => setEspacioForm({ ...espacioForm, capacidad: e.target.value })}
                   required
@@ -487,15 +635,11 @@ export default function App() {
               </label>
 
               <label>
-                Tarifa por hora ($)
+                Tarifa fija por hora
                 <input
-                  type="number"
-                  min="0"
-                  value={espacioForm.tarifa_hora}
-                  onChange={(e) =>
-                    setEspacioForm({ ...espacioForm, tarifa_hora: e.target.value })
-                  }
-                  required
+                  type="text"
+                  value={`$${reglaCatalogoEspacio.tarifa.toLocaleString("es-CL")} / hora`}
+                  readOnly
                 />
               </label>
             </div>
@@ -532,7 +676,7 @@ export default function App() {
             <table>
               <thead>
                 <tr>
-                  <th>Nombre</th>
+                  <th>Espacio</th>
                   <th>Tipo</th>
                   <th>Capacidad</th>
                   <th>Tarifa/h</th>
@@ -550,7 +694,7 @@ export default function App() {
                     <tr key={esp.id}>
                       <td>{esp.nombre}</td>
                       <td>{esp.tipo}</td>
-                      <td>{esp.capacidad}</td>
+                      <td>{esp.capacidad} pers.</td>
                       <td>${Number(esp.tarifa_hora).toLocaleString("es-CL")}</td>
                       <td>{esp.activo ? "Activo" : "Inactivo"}</td>
                       <td className="btns">
@@ -575,8 +719,8 @@ export default function App() {
           <form onSubmit={guardarReserva} className="card">
             <h2>{editingReservaId ? "Editar reserva" : "Nueva reserva"}</h2>
             <p className="hint">
-              Horario permitido: <strong>10:00 a 02:00 hrs</strong>. Disponibles en el bloque
-              actual: <strong>{canchasLibres}/{canchasActivas.length} canchas</strong> y{" "}
+              Horario permitido: <strong>10:00 a 02:00 hrs</strong>. Disponibles en este bloque:{" "}
+              <strong>{canchasLibres}/{canchasActivas.length} canchas</strong> y{" "}
               <strong>{salasLibres}/{salasActivas.length} salas</strong>.
             </p>
 
@@ -631,26 +775,77 @@ export default function App() {
             </div>
 
             <label>
-              Espacio (Cancha / Sala)
+              Espacio disponible (Cancha / Sala)
               <select
                 value={reservaForm.espacio}
-                onChange={(e) => setReservaForm({ ...reservaForm, espacio: e.target.value })}
+                onChange={(e) => seleccionarEspacioReserva(e.target.value)}
                 required
               >
-                <option value="">Selecciona espacio...</option>
-                {espacios.map((esp) => {
-                  const ocupado = espaciosOcupadosIds.has(Number(esp.id));
-                  const noDisponible = !esp.activo || ocupado;
-                  return (
-                    <option key={esp.id} value={esp.id} disabled={noDisponible}>
-                      {esp.nombre} ({esp.tipo}, cap. {esp.capacidad}) — $
-                      {Number(esp.tarifa_hora).toLocaleString("es-CL")}/h
-                      {!esp.activo ? " [Inactivo]" : ocupado ? " [Ocupado en este horario]" : ""}
-                    </option>
-                  );
-                })}
+                <option value="">Selecciona cancha o sala...</option>
+
+                <optgroup label={`Canchas disponibles (${canchasLibres} de ${canchasActivas.length})`}>
+                  {espacios
+                    .filter((esp) => esp.tipo === "CANCHA")
+                    .map((esp) => {
+                      const ocupado = espaciosOcupadosIds.has(Number(esp.id));
+                      const noDisponible = !esp.activo || ocupado;
+                      return (
+                        <option key={esp.id} value={esp.id} disabled={noDisponible}>
+                          {esp.nombre} (máx. {esp.capacidad} pers.) — $
+                          {Number(esp.tarifa_hora).toLocaleString("es-CL")}/h
+                          {!esp.activo ? " [Inactiva]" : ocupado ? " [Ocupada en este horario]" : ""}
+                        </option>
+                      );
+                    })}
+                </optgroup>
+
+                <optgroup label={`Salas disponibles (${salasLibres} de ${salasActivas.length})`}>
+                  {espacios
+                    .filter((esp) => esp.tipo === "SALA")
+                    .map((esp) => {
+                      const ocupado = espaciosOcupadosIds.has(Number(esp.id));
+                      const noDisponible = !esp.activo || ocupado;
+                      return (
+                        <option key={esp.id} value={esp.id} disabled={noDisponible}>
+                          {esp.nombre} (máx. {esp.capacidad} pers.) — $
+                          {Number(esp.tarifa_hora).toLocaleString("es-CL")}/h
+                          {!esp.activo ? " [Inactiva]" : ocupado ? " [Ocupada en este horario]" : ""}
+                        </option>
+                      );
+                    })}
+                </optgroup>
               </select>
             </label>
+
+            <div className="row">
+              <label>
+                Cantidad de personas{" "}
+                {espacioSeleccionadoReserva ? `(máx. ${maxPersonasReserva})` : ""}
+                <input
+                  type="number"
+                  min="1"
+                  max={maxPersonasReserva}
+                  value={reservaForm.personas}
+                  onChange={(e) => setReservaForm({ ...reservaForm, personas: e.target.value })}
+                  required
+                />
+              </label>
+
+              <label>
+                Tarifa automática
+                <input
+                  type="text"
+                  value={
+                    resumenPrecioReserva
+                      ? `$${resumenPrecioReserva.total.toLocaleString("es-CL")} (${resumenPrecioReserva.horas}h × $${resumenPrecioReserva.tarifa.toLocaleString("es-CL")})`
+                      : espacioSeleccionadoReserva
+                      ? `$${Number(espacioSeleccionadoReserva.tarifa_hora).toLocaleString("es-CL")} / hora`
+                      : "Selecciona un espacio"
+                  }
+                  readOnly
+                />
+              </label>
+            </div>
 
             <label>
               Estado
