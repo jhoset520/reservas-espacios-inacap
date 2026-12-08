@@ -1,3 +1,84 @@
-from django.test import TestCase
+"""
+Pruebas automatizadas de la API: reglas de negocio y códigos HTTP.
+Ejecutar con:  python manage.py test reservas
+"""
+from rest_framework import status
+from rest_framework.test import APITestCase
 
-# Create your tests here.
+from .models import Espacio, Reserva
+
+
+class ApiReservasTests(APITestCase):
+    # Carga los mismos datos semilla que se usan en la demo
+    fixtures = ["datos_iniciales"]
+
+    def test_fixture_puebla_las_tres_tablas(self):
+        self.assertEqual(Espacio.objects.count(), 20)
+        self.assertGreater(Reserva.objects.count(), 0)
+        self.assertEqual(self.client.get("/api/usuarios/").status_code, status.HTTP_200_OK)
+
+    def test_get_por_id_inexistente_devuelve_404(self):
+        res = self.client.get("/api/reservas/9999/")
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_crear_reserva_valida_devuelve_201_y_monto(self):
+        res = self.client.post("/api/reservas/", {
+            "usuario": 1, "espacio": 3, "fecha": "2026-12-20",
+            "hora_inicio": "23:00", "hora_fin": "01:00", "cantidad_personas": 30,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertEqual(res.data["monto_total"], 80000)  # 2 h x $40.000
+
+    def test_reserva_solapada_devuelve_400(self):
+        # La reserva semilla 1 ocupa Cancha 1 de 18:00 a 20:00 el 2026-12-15
+        res = self.client.post("/api/reservas/", {
+            "usuario": 2, "espacio": 1, "fecha": "2026-12-15",
+            "hora_inicio": "19:00", "hora_fin": "21:00", "cantidad_personas": 10,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_choque_en_madrugada_devuelve_400(self):
+        # Semilla 4: Sala 1/100 de 22:00 a 02:00 el 2026-12-16
+        res = self.client.post("/api/reservas/", {
+            "usuario": 2, "espacio": 16, "fecha": "2026-12-16",
+            "hora_inicio": "00:30", "hora_fin": "01:30", "cantidad_personas": 10,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_fuera_de_horario_devuelve_400(self):
+        res = self.client.post("/api/reservas/", {
+            "usuario": 1, "espacio": 3, "fecha": "2026-12-20",
+            "hora_inicio": "08:00", "hora_fin": "09:00", "cantidad_personas": 5,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_exceso_de_personas_devuelve_400(self):
+        res = self.client.post("/api/reservas/", {
+            "usuario": 1, "espacio": 6, "fecha": "2026-12-20",  # Futbolito: máx. 20
+            "hora_inicio": "12:00", "hora_fin": "13:00", "cantidad_personas": 21,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("cantidad_personas", res.data)
+
+    def test_no_se_permite_espacio_numero_21(self):
+        Espacio.objects.filter(pk=20).delete()
+        # Fuera del catálogo -> 400
+        res = self.client.post("/api/espacios/", {"nombre": "Sala 6", "capacidad": 10}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        # Del catálogo: tipo y tarifa se asignan solos
+        res = self.client.post("/api/espacios/", {
+            "nombre": "Sala 5 / Capacidad 100", "capacidad": 80, "tarifa_hora": 1,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertEqual(res.data["tipo"], "SALA")
+        self.assertEqual(int(res.data["tarifa_hora"]), 120000)
+
+    def test_capacidad_sobre_tope_devuelve_400(self):
+        res = self.client.patch("/api/espacios/6/", {"capacidad": 25}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_put_y_delete(self):
+        res = self.client.put("/api/usuarios/1/", {"nombre": "Carlos P.", "telefono": "+56900000000", "email": ""}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        res = self.client.delete("/api/reservas/5/")
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)

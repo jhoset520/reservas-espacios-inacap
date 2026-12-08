@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "./api/axios";
 
+// Catálogo cerrado de 20 espacios (debe coincidir con CATALOGO_ESPACIOS de backend/reservas/models.py).
+// El usuario nunca escribe nombre ni tarifa: los elige de esta lista.
 const CATALOGO_ESPACIOS = [
   { nombre: "Cancha 1 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
   { nombre: "Cancha 2 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
@@ -27,6 +29,33 @@ const CATALOGO_ESPACIOS = [
   { nombre: "Sala 5 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
 ];
 
+const MAX_POR_TIPO = 10;
+
+// Grupos del <select> de la pestaña Espacios
+const GRUPOS_CATALOGO = [
+  { label: "Canchas Fútbol 11 (Máx. 40 pers. — $40.000/h)", filtro: "Fútbol 11" },
+  { label: "Canchas Futbolito (Máx. 20 pers. — $20.000/h)", filtro: "Futbolito" },
+  { label: "Salas 50 personas (Máx. 50 pers. — $70.000/h)", filtro: "Capacidad 50" },
+  { label: "Salas 100 personas (Máx. 100 pers. — $120.000/h)", filtro: "Capacidad 100" },
+];
+
+const ETIQUETAS_CAMPOS = {
+  non_field_errors: "",
+  nombre: "Nombre",
+  telefono: "Teléfono",
+  email: "Correo",
+  capacidad: "Capacidad",
+  cantidad_personas: "Cantidad de personas",
+  usuario: "Usuario",
+  espacio: "Espacio",
+  fecha: "Fecha",
+  hora_inicio: "Hora inicio",
+  hora_fin: "Hora fin",
+  estado: "Estado",
+};
+
+const clp = (n) => `$${Number(n).toLocaleString("es-CL")}`;
+
 const INITIAL_USUARIO = {
   nombre: "",
   telefono: "",
@@ -51,39 +80,52 @@ const INITIAL_RESERVA = {
   estado: "CONFIRMADA",
 };
 
+// Convierte cualquier error de axios/DRF en un mensaje legible para el usuario
 function formatApiError(err, fallback) {
+  // Sin respuesta = el servidor no contestó (Render dormido, sin internet, CORS)
+  if (err.request && !err.response) {
+    return "No se pudo conectar con la API. Verifica tu conexión o espera a que el servidor en Render despierte (~30 s) y presiona Refrescar.";
+  }
   const data = err.response?.data;
   if (!data) return fallback;
-  if (typeof data === "string") return data;
+  if (typeof data === "string") return err.response.status >= 500 ? fallback : data;
   if (data.detail) return data.detail;
   if (Array.isArray(data)) return data.join(" | ");
   return Object.entries(data)
-    .map(([campo, msgs]) => `${campo}: ${Array.isArray(msgs) ? msgs.join(", ") : msgs}`)
+    .map(([campo, msgs]) => {
+      const texto = Array.isArray(msgs) ? msgs.join(", ") : String(msgs);
+      const etiqueta = ETIQUETAS_CAMPOS[campo] ?? campo;
+      return etiqueta ? `${etiqueta}: ${texto}` : texto;
+    })
     .join(" | ");
 }
 
-function hhmmToMinutos(hhmm, esMadrugada = false) {
+// "HH:MM" -> minutos desde las 00:00 del día de la reserva.
+// Igual que _rango_minutos() del backend: de 00:00 a 02:00 es madrugada de la
+// misma jornada, por eso se suman 24 h (ej. 00:30 -> 1470, 02:00 -> 1560).
+function hhmmToMinutos(hhmm) {
   if (!hhmm || !hhmm.includes(":")) return null;
   const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
   if (Number.isNaN(h) || Number.isNaN(m)) return null;
   let total = h * 60 + m;
-  if (esMadrugada && h <= 2) {
-    total += 24 * 60;
-  }
+  if (total <= 120) total += 24 * 60;
   return total;
 }
 
+// Rango de una reserva en minutos (la jornada válida es 600 -> 1560)
 function rangoReservaMinutos(fecha, horaInicio, horaFin) {
-  const iniBase = hhmmToMinutos(horaInicio, false);
-  const finBase = hhmmToMinutos(horaFin, false);
-  if (iniBase === null || finBase === null) return null;
-
-  const cruzaMedianoche = finBase <= iniBase;
-  const ini = hhmmToMinutos(horaInicio, false);
-  const fin = hhmmToMinutos(horaFin, cruzaMedianoche);
+  const ini = hhmmToMinutos(horaInicio);
+  const fin = hhmmToMinutos(horaFin);
+  if (ini === null || fin === null) return null;
   return { fecha, ini, fin };
 }
 
+// true si el rango está dentro de 10:00 - 02:00 y la hora fin es posterior al inicio
+function rangoValido(rango) {
+  return Boolean(rango) && rango.ini >= 600 && rango.fin <= 1560 && rango.fin > rango.ini;
+}
+
+// Dos reservas chocan si son el mismo día y sus intervalos se solapan
 function hayChoque(r1, r2) {
   if (!r1 || !r2 || r1.fecha !== r2.fecha) return false;
   return r1.ini < r2.fin && r2.ini < r1.fin;
@@ -105,33 +147,54 @@ export default function App() {
   const [reservaForm, setReservaForm] = useState(INITIAL_RESERVA);
   const [editingReservaId, setEditingReservaId] = useState(null);
 
-  const [loading, setLoading] = useState(false);
+  // loading parte en true porque la primera carga ocurre al montar el componente
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [mensaje, setMensaje] = useState(null);
 
+  // Pide las 3 colecciones en paralelo con Promise.all
+  const obtenerDatos = async () => {
+    const [resU, resE, resR] = await Promise.all([
+      api.get("/usuarios/"),
+      api.get("/espacios/"),
+      api.get("/reservas/"),
+    ]);
+    return [resU.data, resE.data, resR.data];
+  };
+
+  // Guarda los datos en el estado; soporta respuesta paginada (results) o arreglo directo
+  const aplicarDatos = ([dataU, dataE, dataR]) => {
+    setUsuarios(dataU.results ?? dataU);
+    setEspacios(dataE.results ?? dataE);
+    setReservas(dataR.results ?? dataR);
+  };
+
+  const errorDeCarga = (err) =>
+    setMensaje({ tipo: "error", texto: formatApiError(err, "No se pudieron cargar los datos.") });
+
+  // Recarga manual (botón Refrescar y después de cada operación CRUD)
   const cargarTodo = async () => {
     setLoading(true);
     try {
-      const [resU, resE, resR] = await Promise.all([
-        api.get("/usuarios/"),
-        api.get("/espacios/"),
-        api.get("/reservas/"),
-      ]);
-      setUsuarios(resU.data.results ?? resU.data);
-      setEspacios(resE.data.results ?? resE.data);
-      setReservas(resR.data.results ?? resR.data);
+      aplicarDatos(await obtenerDatos());
     } catch (err) {
-      setMensaje({
-        tipo: "error",
-        texto: formatApiError(err, "No se pudieron cargar los datos."),
-      });
+      errorDeCarga(err);
     } finally {
       setLoading(false);
     }
   };
 
+  // Carga inicial al montar. La bandera "activo" evita actualizar el estado
+  // si el componente se desmonta antes de que responda la API.
   useEffect(() => {
-    cargarTodo();
+    let activo = true;
+    obtenerDatos()
+      .then((datos) => activo && aplicarDatos(datos))
+      .catch((err) => activo && errorDeCarga(err))
+      .finally(() => activo && setLoading(false));
+    return () => {
+      activo = false;
+    };
   }, []);
 
   const totalCanchas = useMemo(
@@ -168,7 +231,7 @@ export default function App() {
       reservaForm.hora_inicio,
       reservaForm.hora_fin
     );
-    if (!rango || rango.fin <= rango.ini) return null;
+    if (!rangoValido(rango)) return null;
     const horas = (rango.fin - rango.ini) / 60;
     const tarifa = Number(espacioSeleccionadoReserva.tarifa_hora);
     return {
@@ -190,7 +253,7 @@ export default function App() {
       reservaForm.hora_inicio,
       reservaForm.hora_fin
     );
-    if (!rangoActual) return new Set();
+    if (!rangoValido(rangoActual)) return new Set();
 
     const ocupados = new Set();
     for (const r of reservas) {
@@ -210,6 +273,7 @@ export default function App() {
     editingReservaId,
   ]);
 
+  // Disponibilidad del bloque elegido: activos del tipo que no estén ocupados
   const canchasActivas = espacios.filter((e) => e.tipo === "CANCHA" && e.activo);
   const salasActivas = espacios.filter((e) => e.tipo === "SALA" && e.activo);
 
@@ -261,6 +325,23 @@ export default function App() {
   };
 
   // --- ESPACIOS ---
+  // Una opción del catálogo se deshabilita si ya está registrada (salvo el espacio
+  // que se edita) o si su tipo ya alcanzó el tope de 10.
+  const estadoOpcionCatalogo = (item) => {
+    const registrado = espacios.find((e) => e.nombre === item.nombre);
+    if (registrado && Number(registrado.id) !== Number(editingEspacioId)) {
+      return { disabled: true, nota: " [Ya registrada]" };
+    }
+    const espacioEditado = espacios.find((e) => Number(e.id) === Number(editingEspacioId));
+    const mismoTipoQueEditado = espacioEditado && espacioEditado.tipo === item.tipo;
+    const totalTipo = item.tipo === "CANCHA" ? totalCanchas : totalSalas;
+    if (!registrado && !mismoTipoQueEditado && totalTipo >= MAX_POR_TIPO) {
+      return { disabled: true, nota: ` [Tope de ${MAX_POR_TIPO} ${item.tipo === "CANCHA" ? "canchas" : "salas"}]` };
+    }
+    return { disabled: false, nota: "" };
+  };
+
+  // Al elegir un ítem del catálogo se asignan solos tipo, tarifa y tope de capacidad
   const seleccionarCatalogoEspacio = (nombreSeleccionado) => {
     const item = CATALOGO_ESPACIOS.find((c) => c.nombre === nombreSeleccionado);
     if (!item) return;
@@ -278,8 +359,14 @@ export default function App() {
     setSaving(true);
     setMensaje(null);
 
+    if (!editingEspacioId && estadoOpcionCatalogo(reglaCatalogoEspacio).disabled) {
+      setSaving(false);
+      setMensaje({ tipo: "error", texto: `${reglaCatalogoEspacio.nombre} no se puede habilitar: ya existe o se alcanzó el tope de su tipo.` });
+      return;
+    }
+
     const capNum = Number(espacioForm.capacidad);
-    if (capNum < 1 || capNum > reglaCatalogoEspacio.maxCapacidad) {
+    if (!Number.isInteger(capNum) || capNum < 1 || capNum > reglaCatalogoEspacio.maxCapacidad) {
       setSaving(false);
       setMensaje({
         tipo: "error",
@@ -304,9 +391,9 @@ export default function App() {
         await api.post("/espacios/", payload);
         setMensaje({ tipo: "ok", texto: "Espacio agregado al recinto." });
       }
-      setEspacioForm(INITIAL_ESPACIO);
       setEditingEspacioId(null);
       await cargarTodo();
+      setEspacioForm(INITIAL_ESPACIO);
     } catch (err) {
       setMensaje({ tipo: "error", texto: formatApiError(err, "Error al guardar espacio.") });
     } finally {
@@ -339,6 +426,7 @@ export default function App() {
   };
 
   // --- RESERVAS ---
+  // Al cambiar de espacio, la cantidad de personas se ajusta al nuevo tope
   const seleccionarEspacioReserva = (espacioId) => {
     const esp = espacios.find((e) => Number(e.id) === Number(espacioId));
     const tope = esp ? Number(esp.capacidad) : 100;
@@ -355,8 +443,22 @@ export default function App() {
     setSaving(true);
     setMensaje(null);
 
+    // Validaciones en el cliente (el backend vuelve a validar todo y responde 400 si falla)
+    const rango = rangoReservaMinutos(reservaForm.fecha, reservaForm.hora_inicio, reservaForm.hora_fin);
+    if (!rangoValido(rango)) {
+      setSaving(false);
+      setMensaje({
+        tipo: "error",
+        texto: "Horario inválido: debe estar entre 10:00 y 02:00 hrs y la hora fin debe ser posterior al inicio.",
+      });
+      return;
+    }
+
     const cantPersonas = Number(reservaForm.personas);
-    if (espacioSeleccionadoReserva && (cantPersonas < 1 || cantPersonas > maxPersonasReserva)) {
+    if (
+      espacioSeleccionadoReserva &&
+      (!Number.isInteger(cantPersonas) || cantPersonas < 1 || cantPersonas > maxPersonasReserva)
+    ) {
       setSaving(false);
       setMensaje({
         tipo: "error",
@@ -371,6 +473,7 @@ export default function App() {
       fecha: reservaForm.fecha,
       hora_inicio: reservaForm.hora_inicio,
       hora_fin: reservaForm.hora_fin,
+      cantidad_personas: cantPersonas,
       estado: reservaForm.estado,
     };
 
@@ -401,7 +504,7 @@ export default function App() {
       fecha: r.fecha || "",
       hora_inicio: (r.hora_inicio || "").slice(0, 5),
       hora_fin: (r.hora_fin || "").slice(0, 5),
-      personas: String(esp ? esp.capacidad : 10),
+      personas: String(r.cantidad_personas ?? (esp ? esp.capacidad : 1)),
       estado: r.estado || "CONFIRMADA",
     });
   };
@@ -423,7 +526,13 @@ export default function App() {
       <header className="header">
         <h1>Reservas de Canchas y Salas</h1>
         <button type="button" onClick={cargarTodo} disabled={loading}>
-          {loading ? "Cargando..." : "Refrescar"}
+          {loading ? (
+            <>
+              <span className="spinner" /> Cargando...
+            </>
+          ) : (
+            "Refrescar"
+          )}
         </button>
       </header>
 
@@ -460,7 +569,20 @@ export default function App() {
         </button>
       </nav>
 
-      {mensaje && <div className={`alert ${mensaje.tipo}`}>{mensaje.texto}</div>}
+      {mensaje && (
+        <div className={`alert ${mensaje.tipo}`} role="alert">
+          {mensaje.texto}
+          <button type="button" className="alert-close" onClick={() => setMensaje(null)} aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <div className="loading" role="status">
+          <span className="spinner" /> Cargando datos desde la API...
+        </div>
+      )}
 
       {tab === "usuarios" && (
         <div className="grid">
@@ -571,53 +693,19 @@ export default function App() {
                 value={espacioForm.nombre}
                 onChange={(e) => seleccionarCatalogoEspacio(e.target.value)}
               >
-                <optgroup label="Canchas Fútbol 11 (Máx. 40 pers. — $40.000/h)">
-                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Fútbol 11")).map((c) => {
-                    const yaExiste =
-                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
-                    return (
-                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
-                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-
-                <optgroup label="Canchas Futbolito (Máx. 20 pers. — $20.000/h)">
-                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Futbolito")).map((c) => {
-                    const yaExiste =
-                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
-                    return (
-                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
-                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-
-                <optgroup label="Salas 50 personas (Máx. 50 pers. — $70.000/h)">
-                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Capacidad 50")).map((c) => {
-                    const yaExiste =
-                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
-                    return (
-                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
-                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-
-                <optgroup label="Salas 100 personas (Máx. 100 pers. — $120.000/h)">
-                  {CATALOGO_ESPACIOS.filter((c) => c.nombre.includes("Capacidad 100")).map((c) => {
-                    const yaExiste =
-                      !editingEspacioId && espacios.some((e) => e.nombre === c.nombre);
-                    return (
-                      <option key={c.nombre} value={c.nombre} disabled={yaExiste}>
-                        {c.nombre} {yaExiste ? "[Ya registrada]" : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
+                {GRUPOS_CATALOGO.map((grupo) => (
+                  <optgroup key={grupo.filtro} label={grupo.label}>
+                    {CATALOGO_ESPACIOS.filter((c) => c.nombre.endsWith(grupo.filtro)).map((c) => {
+                      const { disabled, nota } = estadoOpcionCatalogo(c);
+                      return (
+                        <option key={c.nombre} value={c.nombre} disabled={disabled}>
+                          {c.nombre}
+                          {nota}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                ))}
               </select>
             </label>
 
@@ -638,7 +726,7 @@ export default function App() {
                 Tarifa fija por hora
                 <input
                   type="text"
-                  value={`$${reglaCatalogoEspacio.tarifa.toLocaleString("es-CL")} / hora`}
+                  value={`${clp(reglaCatalogoEspacio.tarifa)} / hora`}
                   readOnly
                 />
               </label>
@@ -837,9 +925,9 @@ export default function App() {
                   type="text"
                   value={
                     resumenPrecioReserva
-                      ? `$${resumenPrecioReserva.total.toLocaleString("es-CL")} (${resumenPrecioReserva.horas}h × $${resumenPrecioReserva.tarifa.toLocaleString("es-CL")})`
+                      ? `${clp(resumenPrecioReserva.total)} (${resumenPrecioReserva.horas.toLocaleString("es-CL")} h × ${clp(resumenPrecioReserva.tarifa)})`
                       : espacioSeleccionadoReserva
-                      ? `$${Number(espacioSeleccionadoReserva.tarifa_hora).toLocaleString("es-CL")} / hora`
+                      ? `${clp(espacioSeleccionadoReserva.tarifa_hora)} / hora (ajusta el horario)`
                       : "Selecciona un espacio"
                   }
                   readOnly
