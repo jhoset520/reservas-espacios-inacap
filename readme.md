@@ -9,8 +9,8 @@ contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**
 |---|---|
 | API Backend (Render) | https://reservas-api-byiw.onrender.com/api/ |
 | Panel admin | https://reservas-api-byiw.onrender.com/admin/ |
-| Frontend | [COMPLETAR si se publica en Render Static Site / Vercel / Netlify] |
-| Repositorio GitHub | [COMPLETAR] |
+| Frontend (Render Static Site) | https://reservas-espacios-inacap.onrender.com |
+| Repositorio GitHub | https://github.com/jhoset520/reservas-espacios-inacap |
 
 > El plan gratuito de Render "duerme" el servicio: la primera petición puede tardar ~30 s.
 
