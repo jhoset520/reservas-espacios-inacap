@@ -4,8 +4,7 @@
 **Asignatura:** Programación Back End (TI3041)
 
 > Esta bitácora registra cada interacción relevante con herramientas de IA generativa, los errores
-> que produjeron, cómo los detectamos y qué cambiamos. Las secciones marcadas con **[COMPLETAR]**
-> deben llenarse con los prompts reales que el equipo usó (copiados del historial de la herramienta).
+> que produjeron, cómo los detectamos y qué cambiamos.
 
 ---
 
@@ -13,7 +12,7 @@
 
 | Herramienta | Uso principal |
 |---|---|
-| [COMPLETAR: ej. ChatGPT / Gemini / Copilot] | Generación inicial de modelos, vistas, Dockerfile y componentes React |
+| Asistente de IA conversacional (chat) | Generación inicial de modelos, vistas, Dockerfile y componentes React |
 | Claude Code (Anthropic) | Auditoría final del repositorio contra la pauta de cotejo y corrección de brechas |
 
 ---
@@ -43,16 +42,18 @@ React (Vite, SPA)  ──axios──►  API Django REST (Gunicorn en Docker, Re
 
 ## 3. Registro de prompts
 
-### 3.1 Etapa inicial (modelos, API, Docker, React) — [COMPLETAR]
+### 3.1 Etapa inicial (07-12-2026, commits `ed213bd` a `e47a291`)
 
-Pegar aquí los prompts reales, por ejemplo:
+> **Nota de transparencia:** el historial del chat de esta etapa no se conservó completo. Los prompts
+> siguientes están **reconstruidos (no son textuales)** a partir de lo que pedimos y de los commits
+> que resultaron de cada interacción.
 
-```text
-Prompt 1: [COMPLETAR — texto exacto del prompt para generar los modelos Usuario, Espacio, Reserva]
-Prompt 2: [COMPLETAR — prompt del Dockerfile y settings para Render]
-Prompt 3: [COMPLETAR — prompt del App.jsx con pestañas y CRUD]
-Prompt 4: [COMPLETAR — prompt del catálogo fijo de 20 espacios y topes]
-```
+| Hora | Prompt (reconstruido) | Resultado / commit |
+|---|---|---|
+| 02:06 | "Crea un proyecto Django REST con 3 modelos relacionados (Usuario, Espacio, Reserva) para reservar canchas y salas, con CRUD, un frontend en React con Vite y un Dockerfile para desplegar en Render con PostgreSQL." | `ed213bd` — estructura base: modelos, `ModelViewSet`, `DefaultRouter`, `App.jsx` con pestañas, `Dockerfile`. |
+| 19:25 | "Agrega datos de prueba que se carguen con `loaddata`, un README y la bitácora de IA que pide la pauta." | `0447651` — fixture, README y bitácora. La IA mezcló sus instrucciones dentro de la bitácora (error #1). |
+| 19:51 | "Limita a máximo 10 canchas y 10 salas, el horario de reservas debe ser de 10:00 a 02:00 (cruzando medianoche) y que el fixture tenga los 20 espacios." | `f79d941` / `ce7f0d5` — validaciones en `clean()` y conversión de horas a minutos. |
+| 21:35 | "No quiero escribir el nombre ni el precio a mano: usa desplegables con el catálogo fijo (Fútbol 11 40 pers. $40.000, Futbolito 20 pers. $20.000, Sala 50 pers. $70.000, Sala 100 pers. $120.000), con tope de personas y tarifa automática." | `e47a291` — catálogo en React. La IA implementó las reglas **solo en el frontend** (errores #3 y #4). |
 
 ### 3.2 Auditoría final contra la pauta (Claude Code)
 
@@ -63,6 +64,19 @@ sistema de gestión y reserva de espacios deportivos y salas del proyecto acadé
 Quiero que revises la rúbrica y me resuelvas cualquier fisura o brecha que haya.
 ```
 (Se adjuntó además el HTML de la pauta de evaluación.)
+
+Resultado: commit `e9abb71` (correcciones de la sección 4).
+
+### 3.3 Despliegue del frontend y conexión (Claude Code)
+
+```text
+Prompt: "¿Esto tiene que estar en alguna nube o puede estar en local?"
+Prompt: "Quiero esos +5 puntos."            -> .env.production, .nvmrc, pasos de Render Static Site
+Prompt: "Haz todo lo que tengas que hacer." -> commit/push; se detectó que Render no desplegaba solo
+Prompt: (capturas del panel de Render)      -> diagnóstico de SECRET_KEY débil y CORS faltante
+```
+
+Resultado: frontend publicado en https://reservas-espacios-inacap.onrender.com conectado a la API.
 
 ---
 
@@ -118,7 +132,9 @@ if not (1 <= self.capacidad <= cap_max): raise ValidationError({"capacidad": ...
 
 - `python manage.py test reservas` → 10 pruebas automáticas (201, 400, 404, 204, choques, madrugada, topes, catálogo).
 - `npx eslint src` y `npm run build` sin errores.
-- Pruebas manuales del CRUD completo desde React contra la API en Render. [COMPLETAR con fecha/observaciones]
+- 07-12-2026: pruebas manuales del CRUD completo (crear, editar, eliminar usuarios, espacios y reservas)
+  desde el frontend publicado en Render contra la API en Render: funcionamiento correcto.
+- Verificación de CORS con `curl` (cabecera `access-control-allow-origin` con la URL del frontend).
 
 ## 7. Lecciones aprendidas
 
@@ -127,4 +143,10 @@ if not (1 <= self.capacidad <= cap_max): raise ValidationError({"capacidad": ...
 - Los casos límite (cruce de medianoche, edición de una reserva que se compara consigo misma) son donde más
   falló el código generado; hay que probarlos explícitamente.
 - No confiar en el mensaje de commit ni en la explicación de la IA: leer el diff y probar.
-- [COMPLETAR con reflexiones propias del equipo]
+- **Desplegar no es solo subir el código:** Render no tomó el commit nuevo solo; tuvimos que hacer
+  *Manual Deploy* y revisar los Logs. Siempre verificar con una URL de salud (`/` → `{"status":"ok"}`).
+- **CORS:** el navegador bloquea al frontend si su URL no está en `CORS_ALLOWED_ORIGINS` del backend,
+  aunque la API funcione bien desde el navegador o `curl`.
+- **Secretos:** una `SECRET_KEY` corta como `CcEe2026.` es insegura; se reemplazó por una aleatoria de 50+
+  caracteres. Las capturas del panel de Render pueden exponer la contraseña de la base de datos.
+- **Guardar el historial de prompts desde el inicio:** reconstruirlo después es difícil.
