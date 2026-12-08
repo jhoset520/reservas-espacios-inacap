@@ -1,28 +1,130 @@
----
-
-### Paso 3: Crear `BITACORA_IA.md` en la raíz (`reservas_espacios\BITACORA_IA.md`)
-
-Crea `BITACORA_IA.md` en la carpeta raíz `reservas_espacios` documentando el proceso real que seguimos:
-
-```markdown
 # Bitácora de Uso de Inteligencia Artificial — Proyecto TI3041
 
-## 1. Propósito del uso de IA
-Se utilizó asistencia de IA como apoyo técnico durante el desarrollo, depuración, contenedorización y despliegue del Sistema de Reservas de Canchas y Salas, manteniendo la revisión manual, pruebas funcionales y comprensión de cada componente implementado.
+**Proyecto:** Sistema de Gestión y Reserva de Espacios (Django REST + React + Docker + Render)
+**Asignatura:** Programación Back End (TI3041)
 
-## 2. Etapas en las que se utilizó apoyo de IA
+> Esta bitácora registra cada interacción relevante con herramientas de IA generativa, los errores
+> que produjeron, cómo los detectamos y qué cambiamos. Las secciones marcadas con **[COMPLETAR]**
+> deben llenarse con los prompts reales que el equipo usó (copiados del historial de la herramienta).
 
-### Diseño de arquitectura y API REST (Django + DRF)
-- **Apoyo recibido:** Estructuración de modelos relacionales (`Usuario`, `Espacio`, `Reserva`), serializadores, `ModelViewSet` y enrutamiento mediante `DefaultRouter` bajo `/api/`.
-- **Validación humana:** Pruebas de endpoints CRUD en navegador y verificación de validaciones de negocio (evitar solapamiento de reservas y cálculo de tarifas).
+---
 
-### Desarrollo de interfaz en React + Vite
-- **Apoyo recibido:** Estructura de pestañas (`Usuarios`, `Espacios`, `Reservas`), formularios controlados, manejo de estados de carga/error y ajuste de estilos CSS Grid (`index.css`) para alinear inputs y checkboxes en dispositivos móviles y escritorio.
-- **Validación humana:** Pruebas de flujo completo de creación, edición y eliminación desde el navegador.
+## 1. Herramientas utilizadas
 
-### Contenedorización con Docker y despliegue en Render
-- **Apoyo recibido:** Configuración de `Dockerfile` con `python:3.12-slim` y **Gunicorn**, creación de `.dockerignore` y `.gitignore`, y adaptación de `settings.py` para alternar entre SQLite en local y PostgreSQL mediante `DATABASE_URL` en producción.
-- **Resolución de incidencias:** Diagnóstico de conflictos de procesos locales en puertos (`5173`), gestión de cuotas de servicios/bases de datos en el plan Free de Render y verificación de la URL asignada por Render (`https://reservas-api-byiw.onrender.com/api/`).
+| Herramienta | Uso principal |
+|---|---|
+| [COMPLETAR: ej. ChatGPT / Gemini / Copilot] | Generación inicial de modelos, vistas, Dockerfile y componentes React |
+| Claude Code (Anthropic) | Auditoría final del repositorio contra la pauta de cotejo y corrección de brechas |
 
-## 3. Aprendizajes y criterio técnico aplicado
-- Cada archivo generado fue integrado, probado localmente y verificado en los logs de despliegue antes de realizar los commits finales en GitHub.
+---
+
+## 2. Justificación de arquitectura y flujo de datos
+
+```
+React (Vite, SPA)  ──axios──►  API Django REST (Gunicorn en Docker, Render)  ──ORM──►  PostgreSQL (Render)
+   useState/useEffect            ModelViewSet + DefaultRouter (/api/...)
+   validación en cliente         Model.clean() = única fuente de reglas de negocio
+```
+
+- **Tres modelos relacionados:** `Usuario 1─N Reserva N─1 Espacio`. `Reserva` es la entidad intermedia
+  con datos propios (fecha, horario, personas, estado), modelando una relación N:M entre usuarios y espacios.
+  Se usan `ForeignKey` con `on_delete=CASCADE` para mantener integridad referencial.
+- **Reglas de negocio en el modelo (`clean()` + `full_clean()` en `save()`):** así se aplican igual desde la API,
+  el admin o la consola. El serializer reutiliza esas reglas y las traduce a `400 Bad Request`.
+- **Catálogo cerrado en backend y frontend:** el frontend usa el catálogo para guiar al usuario (desplegables),
+  pero el backend es quien lo hace cumplir (nombre válido, tope de capacidad, tarifa fija, máx. 10 por tipo).
+- **Horario 10:00–02:00:** todas las horas se convierten a minutos desde las 00:00 del día de la reserva;
+  las horas entre 00:00 y 02:00 suman 24 h (00:30 → 1470). Así un bloque 22:00–02:00 se compara como 1320–1560.
+- **ModelViewSet + DefaultRouter:** entrega CRUD completo con verbos y códigos HTTP semánticos con poco código.
+- **SQLite local / PostgreSQL en producción:** `settings.py` usa `DATABASE_URL` (dj-database-url) si existe.
+- **Docker + Gunicorn + Whitenoise:** imagen `python:3.12-slim`, migraciones al arrancar y estáticos servidos sin Nginx.
+
+---
+
+## 3. Registro de prompts
+
+### 3.1 Etapa inicial (modelos, API, Docker, React) — [COMPLETAR]
+
+Pegar aquí los prompts reales, por ejemplo:
+
+```text
+Prompt 1: [COMPLETAR — texto exacto del prompt para generar los modelos Usuario, Espacio, Reserva]
+Prompt 2: [COMPLETAR — prompt del Dockerfile y settings para Render]
+Prompt 3: [COMPLETAR — prompt del App.jsx con pestañas y CRUD]
+Prompt 4: [COMPLETAR — prompt del catálogo fijo de 20 espacios y topes]
+```
+
+### 3.2 Auditoría final contra la pauta (Claude Code)
+
+```text
+Revísame el siguiente folder, todo el código. Necesito que construyas, completes o mantengas el
+sistema de gestión y reserva de espacios deportivos y salas del proyecto académico TI3041 [...]
+(catálogo fijo de 20 espacios, horario 10:00 a 02:00, bloqueo de solapamientos, requisitos de App.jsx [...])
+Quiero que revises la rúbrica y me resuelvas cualquier fisura o brecha que haya.
+```
+(Se adjuntó además el HTML de la pauta de evaluación.)
+
+---
+
+## 4. Bitácora de errores y alucinaciones detectadas
+
+| # | Qué entregó la IA | Cómo se detectó | Corrección aplicada |
+|---|---|---|---|
+| 1 | Esta misma bitácora venía con el texto de instrucciones del chat ("### Paso 3: Crear `BITACORA_IA.md`...") y un bloque ```` ```markdown ```` sin cerrar: se pegó la respuesta del chat, no el documento. | Revisión del archivo renderizado en GitHub. | Se reescribió el documento completo con la estructura que pide la pauta. |
+| 2 | El frontend calculaba la madrugada distinto que el backend: solo sumaba 24 h a la hora fin si "cruzaba medianoche". Una reserva 00:30–01:30 no se veía en conflicto con otra de 22:00–02:00, pero el backend sí la rechazaba. | Prueba manual del caso límite y test `test_choque_en_madrugada_devuelve_400`. | `hhmmToMinutos()` ahora aplica la misma regla que `_rango_minutos()` del backend (≤ 02:00 suma 24 h). |
+| 3 | "Cantidad de personas" solo existía en el formulario React: nunca se enviaba ni se guardaba. La validación del tope se podía saltar llamando a la API directamente. | Comparar el `payload` de `guardarReserva` con los campos del serializer. | Nuevo campo `Reserva.cantidad_personas` (migración 0002), validado contra `espacio.capacidad` en `clean()`. |
+| 4 | El commit decía "topes de capacidad y tarifas automáticas", pero el backend aceptaba cualquier nombre, capacidad o tarifa (ej. `POST {"nombre":"Sala 6","tarifa_hora":1}` → 201). | Prueba con la API navegable de DRF. | `CATALOGO_ESPACIOS` en `models.py`; `clean()` impone tipo y tarifa, valida tope de capacidad; `nombre` pasa a `unique=True`. |
+| 5 | El fixture solo poblaba `Usuario` y `Espacio`; la tabla `Reserva` quedaba vacía (la pauta exige poblar todas las tablas). | Conteo por modelo del JSON. | Se agregaron 6 reservas (incluye una que cruza medianoche, una completada y una cancelada). |
+| 6 | `SECRET_KEY` tenía un valor por defecto que se usaría silenciosamente en producción si faltaba la variable. | Revisión de `settings.py` contra la pauta (secretos). | Con `DEBUG=False` y sin `SECRET_KEY` la app ahora se niega a arrancar. |
+| 7 | Dockerfile con `collectstatic ... \|\| true` (ocultaba errores) y `build-essential` innecesario (psycopg2-binary ya viene compilado). | Lectura del Dockerfile. | Se quitó `\|\| true`, se cambió a `libpq5`, se agregó usuario no-root y carga opcional de semillas (`LOAD_FIXTURES=true`). |
+| 8 | `useEffect(() => { cargarTodo(); }, [])` disparaba error de ESLint `react-hooks/set-state-in-effect`. | `npx eslint src`. | Carga inicial con promesa y bandera `activo` para no actualizar el estado tras desmontar. |
+| 9 | Los errores 500 y las rutas inexistentes se devolvían como HTML. | Pauta exige JSON en todas las respuestas. | `reservas/exceptions.py` (handler de DRF) y `handler404`/`handler500` en JSON. |
+| 10 | La migración `0001_initial.py` dice "Generated by Django 6.1.4" pero `requirements.txt` fija `Django<6.0`. | Lectura del encabezado de la migración. | Se verificó que la migración es compatible con Django 5.2; la 0002 se generó con 5.2 (versión del entorno). |
+
+---
+
+## 5. Refactorización aplicada (IA vs. versión final)
+
+**Conversión de horas a minutos (frontend)**
+
+```js
+// Sugerencia original de la IA
+const cruzaMedianoche = finBase <= iniBase;
+const fin = hhmmToMinutos(horaFin, cruzaMedianoche); // el inicio nunca suma 24 h
+
+// Versión final (idéntica a la regla del backend)
+let total = h * 60 + m;
+if (total <= 120) total += 24 * 60; // 00:00–02:00 es madrugada de la misma jornada
+```
+
+**Validación de espacios (backend)**
+
+```python
+# Original: solo contaba el máximo de 10 por tipo
+def clean(self):
+    if qs.count() >= 10: raise ValidationError(...)
+
+# Final: catálogo cerrado + tope de capacidad + tarifa fija impuesta por el servidor
+regla = CATALOGO_ESPACIOS.get(self.nombre)
+tipo, cap_max, tarifa = regla
+self.tipo = tipo
+self.tarifa_hora = Decimal(tarifa)
+if not (1 <= self.capacidad <= cap_max): raise ValidationError({"capacidad": ...})
+```
+
+---
+
+## 6. Validación humana y pruebas
+
+- `python manage.py test reservas` → 10 pruebas automáticas (201, 400, 404, 204, choques, madrugada, topes, catálogo).
+- `npx eslint src` y `npm run build` sin errores.
+- Pruebas manuales del CRUD completo desde React contra la API en Render. [COMPLETAR con fecha/observaciones]
+
+## 7. Lecciones aprendidas
+
+- Validar en el frontend mejora la experiencia, pero **la regla real debe vivir en el backend**: la IA tendía a
+  implementar reglas solo en React.
+- Los casos límite (cruce de medianoche, edición de una reserva que se compara consigo misma) son donde más
+  falló el código generado; hay que probarlos explícitamente.
+- No confiar en el mensaje de commit ni en la explicación de la IA: leer el diff y probar.
+- [COMPLETAR con reflexiones propias del equipo]

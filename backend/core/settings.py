@@ -4,14 +4,16 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Clave secreta desde entorno; en local usa una por defecto para desarrollo
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY",
-    "django-insecure-desarrollo-local-cambiar-en-produccion",
-)
-
-# DEBUG en False si se define DEBUG=False en el entorno (recomendado en Render)
+# DEBUG en False si se define DEBUG=False en el entorno (obligatorio en Render)
 DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
+
+# Clave secreta SIEMPRE desde variable de entorno en producción.
+# Solo en desarrollo local (DEBUG=True) se permite una clave de prueba.
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise RuntimeError("Falta la variable de entorno SECRET_KEY en producción.")
+    SECRET_KEY = "django-insecure-solo-desarrollo-local"
 
 # Hosts permitidos separados por coma en entorno
 allowed_hosts_env = os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost")
@@ -121,3 +123,30 @@ cors_origins_env = os.environ.get(
 CORS_ALLOWED_ORIGINS = [
     origin.strip() for origin in cors_origins_env.split(",") if origin.strip()
 ]
+# Los mismos orígenes se consideran confiables para CSRF (admin vía HTTPS)
+CSRF_TRUSTED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith("https://")]
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    CSRF_TRUSTED_ORIGINS.append(f"https://{os.environ['RENDER_EXTERNAL_HOSTNAME']}")
+
+# Django REST Framework: respuestas JSON y manejador global de errores (400/404/500 en JSON)
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ],
+    "EXCEPTION_HANDLER": "reservas.exceptions.api_exception_handler",
+}
+
+# Seguridad en producción: Render termina HTTPS en su proxy
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+# Logs a consola (visibles en el panel "Logs" de Render)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}

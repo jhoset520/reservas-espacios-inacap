@@ -1,19 +1,115 @@
 # Sistema de Gestión y Reserva de Espacios (TI3041)
 
-Aplicación web full-stack desarrollada con **Django + Django REST Framework** en el backend y **React + Vite** en el frontend, contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**.
+Aplicación web full-stack con **Django + Django REST Framework** (backend) y **React + Vite** (frontend),
+contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**.
 
-## Tecnologías Utilizadas
-- **Backend:** Python 3.12, Django, Django REST Framework, Gunicorn, Whitenoise, django-cors-headers.
-- **Base de Datos:** PostgreSQL (producción en Render) / SQLite3 (desarrollo local).
-- **Frontend:** React, Vite, JavaScript, CSS Grid.
-- **Infraestructura:** Docker, Render.com, GitHub.
+## URLs de despliegue
 
-## URLs de Despliegue
-- **API Backend (Render):** https://reservas-api-byiw.onrender.com/api
+| Recurso | URL |
+|---|---|
+| API Backend (Render) | https://reservas-api-byiw.onrender.com/api/ |
+| Panel admin | https://reservas-api-byiw.onrender.com/admin/ |
+| Frontend | [COMPLETAR si se publica en Render Static Site / Vercel / Netlify] |
+| Repositorio GitHub | [COMPLETAR] |
 
-## Instalación y Ejecución Local
+> El plan gratuito de Render "duerme" el servicio: la primera petición puede tardar ~30 s.
 
-### 1. Clonar el repositorio
+## Reglas de negocio
+
+- **Catálogo cerrado de 20 espacios** (máximo 10 canchas y 10 salas):
+
+  | Espacio | Tipo | Capacidad máx. | Tarifa/hora |
+  |---|---|---|---|
+  | Cancha 1–5 / Fútbol 11 | CANCHA | 40 | $40.000 |
+  | Cancha 1–5 / Futbolito | CANCHA | 20 | $20.000 |
+  | Sala 1–5 / Capacidad 50 | SALA | 50 | $70.000 |
+  | Sala 1–5 / Capacidad 100 | SALA | 100 | $120.000 |
+
+- Horario de reservas **10:00 a 02:00** (se permiten bloques que cruzan medianoche, ej. 22:00–02:00).
+- No se permiten reservas solapadas en el mismo espacio; las `CANCELADA` no ocupan espacio.
+- Si todos los espacios activos de un tipo están ocupados en el bloque, se rechaza la reserva.
+- `cantidad_personas` no puede superar la capacidad del espacio. El monto (`monto_total`) = horas × tarifa.
+
+Todas las reglas se validan en el backend (`Model.clean()`); el frontend las replica para guiar al usuario.
+
+## Modelo de datos
+
+```
+Usuario (nombre, telefono, email?) 1 ──── N Reserva N ──── 1 Espacio (nombre único, tipo, capacidad, tarifa_hora, activo)
+                                           (fecha, hora_inicio, hora_fin, cantidad_personas, estado)
+```
+
+## Endpoints
+
+Base: `/api/`
+
+| Método | Ruta | Descripción | Códigos |
+|---|---|---|---|
+| GET | `/usuarios/` · `/espacios/` · `/reservas/` | Listado | 200 |
+| GET | `/<recurso>/<id>/` | Detalle por ID | 200, 404 |
+| POST | `/<recurso>/` | Crear (con validación) | 201, 400 |
+| PUT / PATCH | `/<recurso>/<id>/` | Editar total / parcial | 200, 400, 404 |
+| DELETE | `/<recurso>/<id>/` | Eliminar (físico) | 204, 404 |
+
+Filtros: `/espacios/?tipo=CANCHA&activo=true`, `/reservas/?fecha=2026-12-15&estado=CONFIRMADA&usuario=1&espacio=3`.
+Errores no controlados → `500` en JSON `{"detail": "..."}`.
+
+Ejemplo `POST /api/reservas/`:
+
+```json
+{ "usuario": 1, "espacio": 3, "fecha": "2026-12-20", "hora_inicio": "23:00", "hora_fin": "01:00", "cantidad_personas": 30, "estado": "CONFIRMADA" }
+```
+
+## Ejecución local
+
+### Backend
+
 ```bash
-git clone <URL_DE_TU_REPOSITORIO_GITHUB>
-cd reservas_espacios
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/Mac: source .venv/bin/activate)
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata datos_iniciales   # 3 usuarios, 20 espacios, 6 reservas
+python manage.py test reservas              # pruebas automáticas
+python manage.py runserver                  # http://127.0.0.1:8000/api/
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+copy .env.example .env      # ajustar VITE_API_URL (local: http://127.0.0.1:8000/api)
+npm run dev                 # http://localhost:5173
+```
+
+### Docker (local)
+
+```bash
+cd backend
+docker build -t reservas-api .
+docker run -p 8000:8000 -e SECRET_KEY=dev -e DEBUG=True -e LOAD_FIXTURES=true reservas-api
+```
+
+## Despliegue en Render
+
+1. **PostgreSQL:** New → PostgreSQL. Copiar la *Internal Database URL*.
+2. **Web Service:** New → Web Service → repositorio → *Runtime: Docker*, *Root Directory: `backend`*.
+3. **Variables de entorno** (ver `backend/.env.example`): `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`,
+   `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (URL del frontend). `LOAD_FIXTURES=true` solo en el primer deploy.
+4. Al iniciar, el contenedor ejecuta `migrate`, opcionalmente `loaddata` y arranca **Gunicorn**.
+5. **Frontend (Render Static Site, HTTPS):**
+   - New → Static Site → mismo repositorio.
+   - *Root Directory:* `frontend` · *Build Command:* `npm ci && npm run build` · *Publish Directory:* `dist`.
+   - La URL de la API se toma de `frontend/.env.production` (es pública, no es un secreto).
+     Opcionalmente se puede sobrescribir con la variable `VITE_API_URL` en Render.
+   - La versión de Node se fija con `frontend/.nvmrc` (Vite 8 requiere Node ≥ 20.19).
+   - En el Web Service del backend, agregar la URL del sitio a `CORS_ALLOWED_ORIGINS`
+     (ej. `https://reservas-frontend.onrender.com,http://localhost:5173`) y redeploy.
+
+Ningún secreto se guarda en el repositorio (`.env` está en `.gitignore`).
+
+## Bitácora de IA
+
+Ver [BITACORA_IA.md](BITACORA_IA.md).

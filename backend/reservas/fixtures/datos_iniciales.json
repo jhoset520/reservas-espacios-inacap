@@ -1,28 +1,31 @@
 [
   {"model": "reservas.usuario", "pk": 1, "fields": {"nombre": "Carlos Perez", "telefono": "+56912345678", "email": "carlos@ejemplo.cl"}},
   {"model": "reservas.usuario", "pk": 2, "fields": {"nombre": "Camila Rojas", "telefono": "+56987654321", "email": "camila@ejemplo.cl"}},
-
+  {"model": "reservas.usuario", "pk": 3, "fields": {"nombre": "Diego Muñoz", "telefono": "+56955512345", "email": ""}},
   {"model": "reservas.espacio", "pk": 1, "fields": {"nombre": "Cancha 1 / Fútbol 11", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "40000", "activo": true}},
   {"model": "reservas.espacio", "pk": 2, "fields": {"nombre": "Cancha 2 / Fútbol 11", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "40000", "activo": true}},
   {"model": "reservas.espacio", "pk": 3, "fields": {"nombre": "Cancha 3 / Fútbol 11", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "40000", "activo": true}},
   {"model": "reservas.espacio", "pk": 4, "fields": {"nombre": "Cancha 4 / Fútbol 11", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "40000", "activo": true}},
   {"model": "reservas.espacio", "pk": 5, "fields": {"nombre": "Cancha 5 / Fútbol 11", "tipo": "CANCHA", "capacidad": 40, "tarifa_hora": "40000", "activo": true}},
-
   {"model": "reservas.espacio", "pk": 6, "fields": {"nombre": "Cancha 1 / Futbolito", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "20000", "activo": true}},
   {"model": "reservas.espacio", "pk": 7, "fields": {"nombre": "Cancha 2 / Futbolito", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "20000", "activo": true}},
   {"model": "reservas.espacio", "pk": 8, "fields": {"nombre": "Cancha 3 / Futbolito", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "20000", "activo": true}},
   {"model": "reservas.espacio", "pk": 9, "fields": {"nombre": "Cancha 4 / Futbolito", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "20000", "activo": true}},
   {"model": "reservas.espacio", "pk": 10, "fields": {"nombre": "Cancha 5 / Futbolito", "tipo": "CANCHA", "capacidad": 20, "tarifa_hora": "20000", "activo": true}},
-
   {"model": "reservas.espacio", "pk": 11, "fields": {"nombre": "Sala 1 / Capacidad 50", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "70000", "activo": true}},
   {"model": "reservas.espacio", "pk": 12, "fields": {"nombre": "Sala 2 / Capacidad 50", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "70000", "activo": true}},
   {"model": "reservas.espacio", "pk": 13, "fields": {"nombre": "Sala 3 / Capacidad 50", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "70000", "activo": true}},
   {"model": "reservas.espacio", "pk": 14, "fields": {"nombre": "Sala 4 / Capacidad 50", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "70000", "activo": true}},
   {"model": "reservas.espacio", "pk": 15, "fields": {"nombre": "Sala 5 / Capacidad 50", "tipo": "SALA", "capacidad": 50, "tarifa_hora": "70000", "activo": true}},
-
   {"model": "reservas.espacio", "pk": 16, "fields": {"nombre": "Sala 1 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}},
   {"model": "reservas.espacio", "pk": 17, "fields": {"nombre": "Sala 2 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}},
   {"model": "reservas.espacio", "pk": 18, "fields": {"nombre": "Sala 3 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}},
   {"model": "reservas.espacio", "pk": 19, "fields": {"nombre": "Sala 4 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}},
-  {"model": "reservas.espacio", "pk": 20, "fields": {"nombre": "Sala 5 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}}
+  {"model": "reservas.espacio", "pk": 20, "fields": {"nombre": "Sala 5 / Capacidad 100", "tipo": "SALA", "capacidad": 100, "tarifa_hora": "120000", "activo": true}},
+  {"model": "reservas.reserva", "pk": 1, "fields": {"usuario": 1, "espacio": 1, "fecha": "2026-12-15", "hora_inicio": "18:00:00", "hora_fin": "20:00:00", "cantidad_personas": 22, "estado": "CONFIRMADA"}},
+  {"model": "reservas.reserva", "pk": 2, "fields": {"usuario": 2, "espacio": 6, "fecha": "2026-12-15", "hora_inicio": "19:00:00", "hora_fin": "20:30:00", "cantidad_personas": 10, "estado": "CONFIRMADA"}},
+  {"model": "reservas.reserva", "pk": 3, "fields": {"usuario": 3, "espacio": 11, "fecha": "2026-12-16", "hora_inicio": "10:00:00", "hora_fin": "13:00:00", "cantidad_personas": 45, "estado": "CONFIRMADA"}},
+  {"model": "reservas.reserva", "pk": 4, "fields": {"usuario": 1, "espacio": 16, "fecha": "2026-12-16", "hora_inicio": "22:00:00", "hora_fin": "02:00:00", "cantidad_personas": 90, "estado": "CONFIRMADA"}},
+  {"model": "reservas.reserva", "pk": 5, "fields": {"usuario": 2, "espacio": 2, "fecha": "2026-12-10", "hora_inicio": "20:00:00", "hora_fin": "21:00:00", "cantidad_personas": 30, "estado": "COMPLETADA"}},
+  {"model": "reservas.reserva", "pk": 6, "fields": {"usuario": 3, "espacio": 7, "fecha": "2026-12-17", "hora_inicio": "23:00:00", "hora_fin": "01:00:00", "cantidad_personas": 14, "estado": "CANCELADA"}}
 ]
