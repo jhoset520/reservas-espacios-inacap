@@ -1,0 +1,21 @@
+# Configuración de Nginx para la SPA de React
+server {
+    listen ${PORT};
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Compresión gzip para que la página cargue más rápido
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Archivos compilados con hash en el nombre: se pueden guardar en caché por 1 año
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Cualquier otra ruta devuelve index.html (React decide qué mostrar)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

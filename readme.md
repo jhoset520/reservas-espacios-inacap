@@ -10,7 +10,8 @@ contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**
 | API Backend (Render) | https://reservas-api-byiw.onrender.com/api/ |
 | Panel admin | https://reservas-api-byiw.onrender.com/admin/ |
 | Base de datos (Render PostgreSQL 18, `reservas-db`) | Host externo: `dpg-dcb438rrjlhs73busni0-a.oregon-postgres.render.com:5432` (credenciales solo en variables de entorno de Render) |
-| Frontend (Render Static Site) | https://reservas-espacios-inacap.onrender.com |
+| Frontend (contenedor Docker + Nginx en Render) | [COMPLETAR con la URL del Web Service del frontend] |
+| Frontend (Render Static Site, alternativo) | https://reservas-espacios-inacap.onrender.com |
 | Repositorio GitHub | https://github.com/jhoset520/reservas-espacios-inacap |
 
 > El plan gratuito de Render "duerme" el servicio: la primera petición puede tardar ~30 s.
@@ -125,7 +126,13 @@ docker run -p 8000:8000 -e SECRET_KEY=dev -e DEBUG=True -e LOAD_FIXTURES=true re
    `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (URL del frontend). `LOAD_FIXTURES=true` solo en el primer deploy.
 4. Al iniciar, el contenedor ejecuta `migrate`, `crear_admin` (superusuario desde `DJANGO_SUPERUSER_USERNAME` /
    `DJANGO_SUPERUSER_PASSWORD`), opcionalmente `loaddata` y arranca **Gunicorn**.
-5. **Frontend (Render Static Site, HTTPS):**
+5. **Frontend como contenedor Docker (Render Web Service):**
+   - New → Web Service → mismo repositorio → *Language: Docker*, *Root Directory:* `frontend`.
+   - `frontend/Dockerfile` es multi-etapa: compila React con **Node** y sirve `dist/` con **Nginx**
+     (`nginx.conf.template`). Nginx escucha en el puerto de la variable `PORT` que asigna Render.
+     La imagen final solo contiene Nginx y los archivos estáticos (~74 MB).
+   - Agregar su URL a `CORS_ALLOWED_ORIGINS` del backend.
+6. **Frontend alternativo (Render Static Site, HTTPS):**
    - New → Static Site → mismo repositorio.
    - *Root Directory:* `frontend` · *Build Command:* `npm ci && npm run build` · *Publish Directory:* `dist`.
    - La URL de la API se toma de `frontend/.env.production` (es pública, no es un secreto).
