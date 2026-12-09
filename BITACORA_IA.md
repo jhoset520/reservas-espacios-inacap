@@ -124,6 +124,20 @@ Prompt: "Haz el login con JWT, el frontend en Docker. El profe quiere ver los co
 - Se despliega en Render como **Web Service con runtime Docker**, igual que la API, para que ambos
   contenedores se vean en la nube.
 
+### 3.7 Ver la base de datos desde el navegador (Claude Code)
+
+```text
+Prompt: "¿No hay forma de ver los datos de la base de datos, las tablas?"
+Prompt: "Recuerda que lo voy a presentar en otro equipo de la sala de clases; el profe exige que
+         todo esté en la nube y absolutamente nada en local."
+```
+
+- La primera propuesta de la IA (un script local en Python y el programa DBeaver) **no servía**:
+  ambos requieren instalar cosas en el computador de la sala. Se descartó por el requisito de "todo en la nube".
+- Solución: página `/admin/base-datos/` (solo usuarios staff) que ejecuta SQL directo sobre PostgreSQL en
+  Render y muestra versión del motor, todas las tablas con su número de filas y el contenido de las tablas
+  del negocio. Se abre solo con el navegador; muestra el host pero nunca la contraseña.
+
 ## 4. Bitácora de errores y alucinaciones detectadas
 
 | # | Qué entregó la IA | Cómo se detectó | Corrección aplicada |

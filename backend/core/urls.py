@@ -3,6 +3,8 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from core.views import base_datos
+
 
 def health(request):
     """Endpoint de salud: Render y el docente pueden verificar que la API responde."""
@@ -11,6 +13,8 @@ def health(request):
 
 urlpatterns = [
     path("", health),
+    # Vista de la base de datos real (solo staff). Va antes de admin/ para que no la capture el admin.
+    path("admin/base-datos/", base_datos, name="base_datos"),
     path("admin/", admin.site.urls),
     # Autenticación JWT (públicas: son la puerta de entrada a la API)
     # POST {"username", "password"} -> {"access", "refresh"}

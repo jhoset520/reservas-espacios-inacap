@@ -148,3 +148,23 @@ class ApiReservasTests(APITestCase):
         }, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(res.data["estado"], "CANCELADA")
+
+
+class VistaBaseDatosTests(APITestCase):
+    """La página /admin/base-datos/ solo es visible para usuarios del admin."""
+
+    fixtures = ["datos_iniciales"]
+
+    def test_anonimo_es_redirigido_al_login(self):
+        res = self.client.get("/admin/base-datos/")
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("/admin/login/", res["Location"])
+
+    def test_staff_ve_tablas_y_datos(self):
+        get_user_model().objects.create_superuser("profe", password="clave-segura-123")
+        self.client.login(username="profe", password="clave-segura-123")
+        res = self.client.get("/admin/base-datos/")
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode()
+        self.assertIn("reservas_reserva", html)
+        self.assertIn("Cancha 1 / Fútbol 11", html)
