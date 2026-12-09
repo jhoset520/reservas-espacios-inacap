@@ -2,15 +2,61 @@
 Pruebas automatizadas de la API: reglas de negocio y códigos HTTP.
 Ejecutar con:  python manage.py test reservas
 """
+from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Espacio, Reserva
 
+USUARIO_PRUEBA = {"username": "docente", "password": "clave-de-prueba-123"}
+
+
+class AutenticacionJwtTests(APITestCase):
+    """Flujo JWT: sin token 401, login entrega tokens, el refresh renueva el access."""
+
+    def setUp(self):
+        get_user_model().objects.create_user(**USUARIO_PRUEBA)
+
+    def test_sin_token_devuelve_401(self):
+        res = self.client.get("/api/reservas/")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_credenciales_invalidas_devuelven_401(self):
+        res = self.client.post("/api/token/", {"username": "docente", "password": "mala"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_login_entrega_tokens_y_permite_acceder(self):
+        res = self.client.post("/api/token/", USUARIO_PRUEBA, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("access", res.data)
+        self.assertIn("refresh", res.data)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
+        self.assertEqual(self.client.get("/api/reservas/").status_code, status.HTTP_200_OK)
+
+    def test_token_invalido_devuelve_401(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer token-falso")
+        self.assertEqual(self.client.get("/api/reservas/").status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_entrega_nuevo_access(self):
+        refresh = self.client.post("/api/token/", USUARIO_PRUEBA, format="json").data["refresh"]
+        res = self.client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("access", res.data)
+
+    def test_health_sigue_siendo_publico(self):
+        self.assertEqual(self.client.get("/").status_code, status.HTTP_200_OK)
+
 
 class ApiReservasTests(APITestCase):
     # Carga los mismos datos semilla que se usan en la demo
     fixtures = ["datos_iniciales"]
+
+    def setUp(self):
+        # Todas las pruebas de negocio usan un token JWT real, igual que el frontend
+        get_user_model().objects.create_user(**USUARIO_PRUEBA)
+        access = self.client.post("/api/token/", USUARIO_PRUEBA, format="json").data["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
 
     def test_fixture_puebla_las_tres_tablas(self):
         self.assertEqual(Espacio.objects.count(), 20)

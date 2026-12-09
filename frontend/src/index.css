@@ -211,3 +211,21 @@ td {
   cursor: pointer;
   color: inherit;
 }
+
+/* Pantalla de login (JWT) */
+.login {
+  max-width: 380px;
+  margin: 10vh auto 0;
+}
+
+/* Usuario conectado y botones a la derecha de la cabecera */
+.header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sesion-usuario {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}

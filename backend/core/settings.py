@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 import os
 import dj_database_url
@@ -30,6 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt",
     "reservas",
 ]
 
@@ -128,13 +130,34 @@ CSRF_TRUSTED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith("https:/
 if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     CSRF_TRUSTED_ORIGINS.append(f"https://{os.environ['RENDER_EXTERNAL_HOSTNAME']}")
 
-# Django REST Framework: respuestas JSON y manejador global de errores (400/404/500 en JSON)
+# Django REST Framework: respuestas JSON, manejador global de errores (400/404/500 en JSON)
+# y autenticación obligatoria en toda la API.
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        # JWT: el frontend React envía la cabecera "Authorization: Bearer <token>"
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # Sesión: permite navegar /api/ en el navegador tras entrar al /admin/
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    # Sin credenciales válidas, cualquier endpoint de /api/ responde 401 Unauthorized
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
     "EXCEPTION_HANDLER": "reservas.exceptions.api_exception_handler",
+}
+
+# JSON Web Tokens (djangorestframework-simplejwt).
+# access: token corto que se envía en cada petición.
+# refresh: token largo que solo sirve para pedir un access nuevo sin volver a escribir la contraseña.
+# Ambos se firman con SECRET_KEY, por eso nunca debe quedar en el repositorio.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 # Seguridad en producción: Render termina HTTPS en su proxy
