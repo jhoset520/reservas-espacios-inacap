@@ -2,6 +2,8 @@
 Serializers: convierten modelos <-> JSON y reutilizan las reglas de negocio
 definidas en Model.clean() para que la API responda 400 con mensajes claros.
 """
+import copy
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
@@ -16,6 +18,20 @@ def errores_django_a_dict(exc):
     if "__all__" in data:
         data["non_field_errors"] = data.pop("__all__")
     return data
+
+
+def _copia_para_validar(instance, modelo):
+    """
+    Copia de la instancia que se edita (o una nueva al crear) para validar sin
+    modificar el objeto real. copy.copy conserva _state.adding=False, así Django
+    sabe que es un registro existente y no lo compara consigo mismo al revisar
+    campos únicos (id, nombre).
+    """
+    if instance is None:
+        return modelo()
+    copia = copy.copy(instance)
+    copia._state = copy.copy(instance._state)
+    return copia
 
 
 def _validar_con_modelo(instance, attrs):
@@ -52,13 +68,7 @@ class EspacioSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         # Se valida sobre una copia para no alterar la instancia real antes de guardar
-        base = self.instance or Espacio()
-        copia = Espacio(
-            pk=base.pk,
-            nombre=base.nombre,
-            capacidad=base.capacidad,
-            activo=base.activo,
-        )
+        copia = _copia_para_validar(self.instance, Espacio)
         _validar_con_modelo(copia, attrs)
         # clean() calculó tipo y tarifa desde el catálogo: se propagan al guardado
         attrs["tipo"] = copia.tipo
@@ -91,16 +101,6 @@ class ReservaSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
-        base = self.instance or Reserva()
-        copia = Reserva(
-            pk=base.pk,
-            usuario_id=base.usuario_id,
-            espacio_id=base.espacio_id,
-            fecha=base.fecha,
-            hora_inicio=base.hora_inicio,
-            hora_fin=base.hora_fin,
-            cantidad_personas=base.cantidad_personas,
-            estado=base.estado,
-        )
+        copia = _copia_para_validar(self.instance, Reserva)
         _validar_con_modelo(copia, attrs)
         return attrs

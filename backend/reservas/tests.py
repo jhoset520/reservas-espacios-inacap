@@ -82,3 +82,23 @@ class ApiReservasTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         res = self.client.delete("/api/reservas/5/")
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_editar_espacio_existente_devuelve_200(self):
+        # Regresión: editar un espacio no debe chocar consigo mismo (id/nombre únicos)
+        res = self.client.put("/api/espacios/11/", {
+            "nombre": "Sala 1 / Capacidad 50", "capacidad": 45, "activo": False,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertFalse(res.data["activo"])
+        res = self.client.patch("/api/espacios/11/", {"activo": True}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+
+    def test_editar_reserva_existente_devuelve_200(self):
+        # Regresión: la reserva editada no debe chocar con su propio horario
+        res = self.client.put("/api/reservas/1/", {
+            "usuario": 1, "espacio": 1, "fecha": "2026-12-15",
+            "hora_inicio": "18:00", "hora_fin": "20:00",
+            "cantidad_personas": 30, "estado": "CANCELADA",
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data["estado"], "CANCELADA")
