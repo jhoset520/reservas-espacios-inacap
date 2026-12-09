@@ -98,7 +98,8 @@ docker run -p 8000:8000 -e SECRET_KEY=dev -e DEBUG=True -e LOAD_FIXTURES=true re
 2. **Web Service:** New → Web Service → repositorio → *Runtime: Docker*, *Root Directory: `backend`*.
 3. **Variables de entorno** (ver `backend/.env.example`): `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`,
    `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (URL del frontend). `LOAD_FIXTURES=true` solo en el primer deploy.
-4. Al iniciar, el contenedor ejecuta `migrate`, opcionalmente `loaddata` y arranca **Gunicorn**.
+4. Al iniciar, el contenedor ejecuta `migrate`, `crear_admin` (superusuario desde `DJANGO_SUPERUSER_USERNAME` /
+   `DJANGO_SUPERUSER_PASSWORD`), opcionalmente `loaddata` y arranca **Gunicorn**.
 5. **Frontend (Render Static Site, HTTPS):**
    - New → Static Site → mismo repositorio.
    - *Root Directory:* `frontend` · *Build Command:* `npm ci && npm run build` · *Publish Directory:* `dist`.

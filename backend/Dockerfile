@@ -31,7 +31,8 @@ USER appuser
 # Puerto por defecto en local; en Render se usa la variable $PORT
 EXPOSE 8000
 
-# Al iniciar: aplica migraciones, carga datos semilla si LOAD_FIXTURES=true
+# Al iniciar: aplica migraciones, crea el superusuario desde variables de entorno,
+# carga datos semilla si LOAD_FIXTURES=true
 # (si la carga falla por datos existentes, solo avisa y el servidor arranca igual)
 # y arranca Gunicorn (servidor WSGI de producción)
-CMD ["sh", "-c", "python manage.py migrate --noinput && if [ \"$LOAD_FIXTURES\" = \"true\" ]; then python manage.py loaddata datos_iniciales || echo \"AVISO: no se cargaron los datos semilla (conflicto con datos existentes)\"; fi && gunicorn core.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 60 --access-logfile -"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py crear_admin && if [ \"$LOAD_FIXTURES\" = \"true\" ]; then python manage.py loaddata datos_iniciales || echo \"AVISO: no se cargaron los datos semilla (conflicto con datos existentes)\"; fi && gunicorn core.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 60 --access-logfile -"]
