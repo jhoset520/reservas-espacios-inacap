@@ -10,7 +10,7 @@ contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**
 | API Backend (Render) | https://reservas-api-byiw.onrender.com/api/ |
 | Panel admin | https://reservas-api-byiw.onrender.com/admin/ |
 | Base de datos (Render PostgreSQL 18, `reservas-db`) | Host externo: `dpg-dcb438rrjlhs73busni0-a.oregon-postgres.render.com:5432` (credenciales solo en variables de entorno de Render) |
-| Frontend (contenedor Docker + Nginx en Render) | [COMPLETAR con la URL del Web Service del frontend] |
+| Frontend (contenedor Docker + Nginx en Render) | https://reservas-frontend-b4z7.onrender.com |
 | Frontend (Render Static Site, alternativo) | https://reservas-espacios-inacap.onrender.com |
 | Repositorio GitHub | https://github.com/jhoset520/reservas-espacios-inacap |
 
