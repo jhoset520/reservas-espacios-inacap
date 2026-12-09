@@ -108,6 +108,22 @@ Resultado:
 
 ---
 
+### 3.6 Frontend como contenedor Docker en la nube (Claude Code)
+
+```text
+Prompt: "Haz el login con JWT, el frontend en Docker. El profe quiere ver los contenedores
+         en la nube, no en local."
+```
+
+- Al subir los cambios, GitHub rechazó el push: el JWT ya estaba implementado en el repositorio
+  (commits `cbaab4d` y `de9d321`). La IA había generado en paralelo una segunda versión del JWT.
+  **Decisión:** se conservó la versión del repositorio (además modulariza `App.jsx`) y la versión
+  duplicada quedó en la rama local `respaldo-jwt-local`, sin sobrescribir trabajo ajeno.
+- Se agregó `frontend/Dockerfile` multi-etapa (Node 22 → Nginx 1.27), `nginx.conf.template` y
+  `.dockerignore`. Probado en Docker local antes de desplegar: la página y sus assets responden 200.
+- Se despliega en Render como **Web Service con runtime Docker**, igual que la API, para que ambos
+  contenedores se vean en la nube.
+
 ## 4. Bitácora de errores y alucinaciones detectadas
 
 | # | Qué entregó la IA | Cómo se detectó | Corrección aplicada |
