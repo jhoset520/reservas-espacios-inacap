@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
 def health(request):
@@ -11,6 +12,11 @@ def health(request):
 urlpatterns = [
     path("", health),
     path("admin/", admin.site.urls),
+    # Autenticación JWT (públicas: son la puerta de entrada a la API)
+    # POST {"username", "password"} -> {"access", "refresh"}
+    path("api/token/", TokenObtainPairView.as_view(), name="token_obtener"),
+    # POST {"refresh"} -> {"access"} nuevo cuando el anterior expira
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_renovar"),
     # Todas las rutas REST quedan bajo /api/ (usuarios, espacios, reservas)
     path("api/", include("reservas.urls")),
 ]

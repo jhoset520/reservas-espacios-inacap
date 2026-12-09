@@ -40,9 +40,32 @@ Usuario (nombre, telefono, email?) 1 ──── N Reserva N ──── 1 Esp
                                            (fecha, hora_inicio, hora_fin, cantidad_personas, estado)
 ```
 
+## Autenticación JWT
+
+Toda la API exige un token (`djangorestframework-simplejwt`); sin él responde **401 Unauthorized**.
+Solo `/` (health) y las rutas de token son públicas.
+
+| Método | Ruta | Cuerpo | Respuesta |
+|---|---|---|---|
+| POST | `/api/token/` | `{"username", "password"}` | `{"access", "refresh"}` (200) · credenciales inválidas → 401 |
+| POST | `/api/token/refresh/` | `{"refresh"}` | `{"access"}` nuevo (200) |
+
+- El token `access` dura **30 min** y se envía en cada petición: `Authorization: Bearer <access>`.
+- El `refresh` dura **1 día** y solo sirve para pedir un `access` nuevo.
+- Las cuentas son usuarios de Django (`auth_user`). En Render se usa el superusuario creado por `crear_admin`.
+- **Frontend:** pantalla de login → tokens en `localStorage` (`src/api/auth.js`). Un interceptor de axios
+  (`src/api/axios.js`) agrega la cabecera a cada petición; ante un 401 intenta renovar con el `refresh`
+  y, si no puede, cierra la sesión y vuelve al login.
+- Tras entrar al `/admin/`, la API también se puede navegar en el navegador (autenticación por sesión).
+
+```bash
+curl -X POST https://reservas-api-byiw.onrender.com/api/token/ -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"...\"}"
+curl https://reservas-api-byiw.onrender.com/api/reservas/ -H "Authorization: Bearer <access>"
+```
+
 ## Endpoints
 
-Base: `/api/`
+Base: `/api/` (todas requieren `Authorization: Bearer <access>`)
 
 | Método | Ruta | Descripción | Códigos |
 |---|---|---|---|
@@ -72,6 +95,7 @@ python -m venv .venv
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py loaddata datos_iniciales   # 3 usuarios, 20 espacios, 6 reservas
+python manage.py createsuperuser            # cuenta para iniciar sesión en el frontend (JWT)
 python manage.py test reservas              # pruebas automáticas
 python manage.py runserver                  # http://127.0.0.1:8000/api/
 ```
