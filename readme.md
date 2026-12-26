@@ -1,5 +1,7 @@
 # Sistema de Gestión y Reserva de Espacios (TI3041)
 
+[![CI](https://github.com/jhoset520/reservas-espacios-inacap/actions/workflows/ci.yml/badge.svg)](https://github.com/jhoset520/reservas-espacios-inacap/actions/workflows/ci.yml)
+
 Aplicación web full-stack con **Django + Django REST Framework** (backend) y **React + Vite** (frontend),
 contenedorizada con **Docker** y desplegada en **Render.com** con **PostgreSQL**.
 
@@ -84,6 +86,18 @@ Ejemplo `POST /api/reservas/`:
 ```json
 { "usuario": 1, "espacio": 3, "fecha": "2026-12-20", "hora_inicio": "23:00", "hora_fin": "01:00", "cantidad_personas": 30, "estado": "CONFIRMADA" }
 ```
+
+## Integración continua (GitHub Actions)
+
+Cada push a `main` ejecuta [`.github/workflows/ci.yml`](.github/workflows/ci.yml) con tres jobs en paralelo:
+
+| Job | Qué revisa |
+|---|---|
+| Backend | Migraciones al día, 20 pruebas automáticas (`manage.py test`) y dependencias vulnerables con `pip-audit` |
+| Frontend | ESLint, build de producción con Vite y dependencias vulnerables con `npm audit` |
+| Gitleaks | Búsqueda de secretos (claves, tokens, contraseñas) en todo el historial de Git |
+
+Las contraseñas ficticias usadas en los tests están registradas como falsos positivos en `.gitleaksignore`.
 
 ## Ejecución local
 
