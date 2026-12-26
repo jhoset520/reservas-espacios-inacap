@@ -1,5 +1,3 @@
-// Barra de pestañas reutilizable.
-// opciones = [{ id, etiqueta }]; activa = id seleccionado; onCambiar(id) al hacer clic.
 export default function Tabs({ opciones, activa, onCambiar }) {
   return (
     <nav className="tabs">

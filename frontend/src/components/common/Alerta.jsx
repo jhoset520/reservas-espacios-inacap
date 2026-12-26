@@ -1,5 +1,3 @@
-// Mensaje de retroalimentación al usuario.
-// mensaje = { tipo: "ok" | "error", texto } ; onCerrar oculta la alerta.
 export default function Alerta({ mensaje, onCerrar }) {
   if (!mensaje) return null;
   return (

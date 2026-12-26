@@ -1,9 +1,6 @@
 import FormActions from "../common/FormActions";
 
-// Formulario controlado de usuario: el estado vive en UsuariosPanel
-// y este componente solo lo muestra y avisa los cambios con onChange.
 export default function UsuarioForm({ form, onChange, onSubmit, editando, saving, onCancelar }) {
-  // Actualiza un solo campo manteniendo el resto del formulario
   const cambiar = (campo) => (e) => onChange({ ...form, [campo]: e.target.value });
 
   return (

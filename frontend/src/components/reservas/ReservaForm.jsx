@@ -1,8 +1,6 @@
 import { clp } from "../../utils/formato";
 import FormActions from "../common/FormActions";
 
-// Grupo de opciones del <select> de espacios (se usa una vez para canchas y otra para salas).
-// Deshabilita los espacios inactivos o ya ocupados en el bloque horario elegido.
 function GrupoEspacios({ etiqueta, espacios, ocupadosIds }) {
   return (
     <optgroup label={etiqueta}>
@@ -19,7 +17,6 @@ function GrupoEspacios({ etiqueta, espacios, ocupadosIds }) {
   );
 }
 
-// Texto del campo "Tarifa automática" según el espacio y horario elegidos
 function textoTarifa(resumen, espacio) {
   if (resumen) {
     return `${clp(resumen.total)} (${resumen.horas.toLocaleString("es-CL")} h × ${clp(resumen.tarifa)})`;
@@ -28,8 +25,6 @@ function textoTarifa(resumen, espacio) {
   return "Selecciona un espacio";
 }
 
-// Formulario de reserva. Los cálculos (disponibilidad, tope de personas, monto)
-// los hace ReservasPanel y llegan como props ya resueltos.
 export default function ReservaForm({
   form,
   onChange,
@@ -46,7 +41,6 @@ export default function ReservaForm({
   saving,
   onCancelar,
 }) {
-  // Actualiza un solo campo manteniendo el resto del formulario
   const cambiar = (campo) => (e) => onChange({ ...form, [campo]: e.target.value });
   const { canchasLibres, canchasActivas, salasLibres, salasActivas } = disponibilidad;
 

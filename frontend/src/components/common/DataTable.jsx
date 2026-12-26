@@ -1,6 +1,3 @@
-// Tabla genérica reutilizada por los listados de usuarios, espacios y reservas.
-// columnas = [{ titulo, render(fila) }]: cada columna decide cómo mostrar su celda.
-// Agrega al final la columna "Acciones" con los botones Editar y Eliminar.
 export default function DataTable({ titulo, columnas, filas, textoVacio, onEditar, onEliminar }) {
   return (
     <div className="card">

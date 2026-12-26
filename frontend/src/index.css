@@ -169,7 +169,6 @@ td {
   padding: 8px;
   border-bottom: 1px solid #e4e4e7;
 }
-/* Indicador de carga (spinner) */
 .spinner {
   display: inline-block;
   width: 14px;
@@ -212,13 +211,11 @@ td {
   color: inherit;
 }
 
-/* Pantalla de login (JWT) */
 .login {
   max-width: 380px;
   margin: 10vh auto 0;
 }
 
-/* Usuario conectado y botones a la derecha de la cabecera */
 .header-acciones {
   display: flex;
   align-items: center;

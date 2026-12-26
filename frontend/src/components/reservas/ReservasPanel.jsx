@@ -15,7 +15,6 @@ const INITIAL_RESERVA = {
   estado: "CONFIRMADA",
 };
 
-// Columnas del listado; usuario_nombre y espacio_nombre vienen del serializer
 const COLUMNAS = [
   { titulo: "Usuario", render: (r) => r.usuario_nombre || r.usuario },
   { titulo: "Espacio", render: (r) => r.espacio_nombre || r.espacio },
@@ -27,23 +26,18 @@ const COLUMNAS = [
   { titulo: "Estado", render: (r) => r.estado },
 ];
 
-// Vista de la pestaña Reservas: CRUD contra /api/reservas/ con cálculo de
-// disponibilidad, tope de personas y monto antes de enviar a la API.
 export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar, onMensaje }) {
   const [form, setForm] = useState(INITIAL_RESERVA);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Espacio elegido en el formulario (o null)
   const espacioSeleccionado = useMemo(
     () => espacios.find((e) => Number(e.id) === Number(form.espacio)) || null,
     [espacios, form.espacio]
   );
 
-  // El tope de personas es la capacidad del espacio elegido
   const maxPersonas = espacioSeleccionado ? Number(espacioSeleccionado.capacidad) : 100;
 
-  // Cálculo automático de horas y monto total
   const resumenPrecio = useMemo(() => {
     if (!espacioSeleccionado) return null;
     const rango = rangoReservaMinutos(form.fecha || "2026-01-01", form.hora_inicio, form.hora_fin);
@@ -53,8 +47,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     return { horas, tarifa, total: Math.round(horas * tarifa) };
   }, [espacioSeleccionado, form.fecha, form.hora_inicio, form.hora_fin]);
 
-  // IDs de espacios ocupados en el bloque elegido (las canceladas no ocupan;
-  // se ignora la propia reserva cuando se está editando)
   const ocupadosIds = useMemo(() => {
     const rangoActual = rangoReservaMinutos(form.fecha, form.hora_inicio, form.hora_fin);
     if (!rangoValido(rangoActual)) return new Set();
@@ -69,7 +61,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     return ocupados;
   }, [reservas, form.fecha, form.hora_inicio, form.hora_fin, editingId]);
 
-  // Disponibilidad del bloque elegido: espacios activos del tipo que no estén ocupados
   const canchasActivas = espacios.filter((e) => e.tipo === "CANCHA" && e.activo);
   const salasActivas = espacios.filter((e) => e.tipo === "SALA" && e.activo);
   const disponibilidad = {
@@ -84,7 +75,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     setForm(INITIAL_RESERVA);
   };
 
-  // Al cambiar de espacio, la cantidad de personas se ajusta al nuevo tope
   const seleccionarEspacio = (espacioId) => {
     const esp = espacios.find((e) => Number(e.id) === Number(espacioId));
     const tope = esp ? Number(esp.capacidad) : 100;
@@ -92,8 +82,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     setForm({ ...form, espacio: espacioId, personas: String(Math.min(personasActuales, tope)) });
   };
 
-  // Valida en el cliente (el backend vuelve a validar todo y responde 400 si falla)
-  // y luego hace POST (nueva) o PUT (edición)
   const guardar = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -149,7 +137,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     }
   };
 
-  // Carga la reserva seleccionada en el formulario (horas recortadas a HH:MM)
   const editar = (r) => {
     const esp = espacios.find((e) => Number(e.id) === Number(r.espacio));
     setEditingId(r.id);
@@ -164,7 +151,6 @@ export default function ReservasPanel({ usuarios, espacios, reservas, onRecargar
     });
   };
 
-  // DELETE con confirmación previa
   const eliminar = async (id) => {
     if (!window.confirm("¿Eliminar esta reserva?")) return;
     onMensaje(null);

@@ -1,5 +1,3 @@
-// Botones Guardar/Actualizar y Cancelar comunes a los tres formularios.
-// editando: true si el formulario está modificando un registro existente.
 export default function FormActions({ saving, editando, onCancelar }) {
   return (
     <div className="actions">

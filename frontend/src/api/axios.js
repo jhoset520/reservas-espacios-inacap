@@ -16,17 +16,12 @@ const api = axios.create({
   },
 });
 
-// Interceptor de petición: agrega "Authorization: Bearer <token>" a cada llamada.
-// Así ningún componente tiene que acordarse de enviar el token.
 api.interceptors.request.use((config) => {
   const access = obtenerAccess();
   if (access) config.headers.Authorization = `Bearer ${access}`;
   return config;
 });
 
-// Interceptor de respuesta: si la API responde 401 (token vencido), pide un
-// access nuevo con el refresh y repite la petición original UNA sola vez.
-// Si el refresh también falla, se cierra la sesión y App muestra el login.
 api.interceptors.response.use(
   (respuesta) => respuesta,
   async (error) => {
@@ -37,14 +32,14 @@ api.interceptors.response.use(
       original._reintentado = true;
       const refresh = obtenerRefresh();
       if (refresh) {
-        try {
-          // Se usa axios "puro" para que esta llamada no pase por este mismo interceptor
-          const { data } = await axios.post(`${baseURL}/token/refresh/`, { refresh });
+        const data = await axios
+          .post(`${baseURL}/token/refresh/`, { refresh })
+          .then((res) => res.data)
+          .catch(() => null);
+        if (data) {
           guardarSesion(data);
           original.headers.Authorization = `Bearer ${data.access}`;
           return api(original);
-        } catch {
-          // El refresh venció o es inválido: se sigue al cierre de sesión
         }
       }
       cerrarSesion();
@@ -54,7 +49,6 @@ api.interceptors.response.use(
   }
 );
 
-// POST /api/token/ con usuario y contraseña; devuelve { access, refresh }
 export async function iniciarSesion(username, password) {
   const { data } = await api.post("/token/", { username, password });
   guardarSesion(data, username);

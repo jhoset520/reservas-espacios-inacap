@@ -142,4 +142,3 @@ docker run -p 8000:8000 -e SECRET_KEY=dev -e DEBUG=True -e LOAD_FIXTURES=true re
      (ej. `https://reservas-frontend.onrender.com,http://localhost:5173`) y redeploy.
 
 Ningún secreto se guarda en el repositorio (`.env` está en `.gitignore`).
-

@@ -4,8 +4,6 @@ import { formatApiError } from "../../utils/formato";
 import Alerta from "../common/Alerta";
 import Spinner from "../common/Spinner";
 
-// Pantalla de inicio de sesión. Envía usuario y contraseña a POST /api/token/;
-// si son correctos, la API devuelve los tokens JWT y se avisa a App con onLogin.
 export default function LoginForm({ onLogin, aviso }) {
   const [form, setForm] = useState({ username: "", password: "" });
   const [enviando, setEnviando] = useState(false);
@@ -21,7 +19,6 @@ export default function LoginForm({ onLogin, aviso }) {
       await iniciarSesion(form.username.trim(), form.password);
       onLogin();
     } catch (err) {
-      // 401 = usuario o contraseña incorrectos (no se muestra el detalle en inglés de la API)
       const texto =
         err.response?.status === 401
           ? "Usuario o contraseña incorrectos."

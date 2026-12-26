@@ -10,15 +10,12 @@ const INITIAL_USUARIO = {
   email: "",
 };
 
-// Columnas del listado de usuarios
 const COLUMNAS = [
   { titulo: "Nombre", render: (u) => u.nombre },
   { titulo: "Teléfono", render: (u) => u.telefono },
   { titulo: "Correo", render: (u) => u.email || "-" },
 ];
 
-// Vista de la pestaña Usuarios: maneja el CRUD contra /api/usuarios/.
-// onRecargar vuelve a pedir los datos a la API; onMensaje muestra la alerta en App.
 export default function UsuariosPanel({ usuarios, onRecargar, onMensaje }) {
   const [form, setForm] = useState(INITIAL_USUARIO);
   const [editingId, setEditingId] = useState(null);
@@ -29,7 +26,6 @@ export default function UsuariosPanel({ usuarios, onRecargar, onMensaje }) {
     setForm(INITIAL_USUARIO);
   };
 
-  // POST si es nuevo, PUT si se está editando
   const guardar = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -51,7 +47,6 @@ export default function UsuariosPanel({ usuarios, onRecargar, onMensaje }) {
     }
   };
 
-  // Copia el usuario seleccionado al formulario para editarlo
   const editar = (u) => {
     setEditingId(u.id);
     setForm({
@@ -61,7 +56,6 @@ export default function UsuariosPanel({ usuarios, onRecargar, onMensaje }) {
     });
   };
 
-  // DELETE con confirmación previa
   const eliminar = async (id) => {
     if (!window.confirm("¿Eliminar este usuario?")) return;
     onMensaje(null);

@@ -1,7 +1,3 @@
-"""
-Pruebas automatizadas de la API: reglas de negocio y códigos HTTP.
-Ejecutar con:  python manage.py test reservas
-"""
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -12,8 +8,6 @@ USUARIO_PRUEBA = {"username": "docente", "password": "clave-de-prueba-123"}
 
 
 class AutenticacionJwtTests(APITestCase):
-    """Flujo JWT: sin token 401, login entrega tokens, el refresh renueva el access."""
-
     def setUp(self):
         get_user_model().objects.create_user(**USUARIO_PRUEBA)
 
@@ -49,11 +43,9 @@ class AutenticacionJwtTests(APITestCase):
 
 
 class ApiReservasTests(APITestCase):
-    # Carga los mismos datos semilla que se usan en la demo
     fixtures = ["datos_iniciales"]
 
     def setUp(self):
-        # Todas las pruebas de negocio usan un token JWT real, igual que el frontend
         get_user_model().objects.create_user(**USUARIO_PRUEBA)
         access = self.client.post("/api/token/", USUARIO_PRUEBA, format="json").data["access"]
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
@@ -73,10 +65,9 @@ class ApiReservasTests(APITestCase):
             "hora_inicio": "23:00", "hora_fin": "01:00", "cantidad_personas": 30,
         }, format="json")
         self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
-        self.assertEqual(res.data["monto_total"], 80000)  # 2 h x $40.000
+        self.assertEqual(res.data["monto_total"], 80000)
 
     def test_reserva_solapada_devuelve_400(self):
-        # La reserva semilla 1 ocupa Cancha 1 de 18:00 a 20:00 el 2026-12-15
         res = self.client.post("/api/reservas/", {
             "usuario": 2, "espacio": 1, "fecha": "2026-12-15",
             "hora_inicio": "19:00", "hora_fin": "21:00", "cantidad_personas": 10,
@@ -84,7 +75,6 @@ class ApiReservasTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_choque_en_madrugada_devuelve_400(self):
-        # Semilla 4: Sala 1/100 de 22:00 a 02:00 el 2026-12-16
         res = self.client.post("/api/reservas/", {
             "usuario": 2, "espacio": 16, "fecha": "2026-12-16",
             "hora_inicio": "00:30", "hora_fin": "01:30", "cantidad_personas": 10,
@@ -100,7 +90,7 @@ class ApiReservasTests(APITestCase):
 
     def test_exceso_de_personas_devuelve_400(self):
         res = self.client.post("/api/reservas/", {
-            "usuario": 1, "espacio": 6, "fecha": "2026-12-20",  # Futbolito: máx. 20
+            "usuario": 1, "espacio": 6, "fecha": "2026-12-20",
             "hora_inicio": "12:00", "hora_fin": "13:00", "cantidad_personas": 21,
         }, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
@@ -108,10 +98,8 @@ class ApiReservasTests(APITestCase):
 
     def test_no_se_permite_espacio_numero_21(self):
         Espacio.objects.filter(pk=20).delete()
-        # Fuera del catálogo -> 400
         res = self.client.post("/api/espacios/", {"nombre": "Sala 6", "capacidad": 10}, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        # Del catálogo: tipo y tarifa se asignan solos
         res = self.client.post("/api/espacios/", {
             "nombre": "Sala 5 / Capacidad 100", "capacidad": 80, "tarifa_hora": 1,
         }, format="json")
@@ -130,7 +118,6 @@ class ApiReservasTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
 
     def test_editar_espacio_existente_devuelve_200(self):
-        # Regresión: editar un espacio no debe chocar consigo mismo (id/nombre únicos)
         res = self.client.put("/api/espacios/11/", {
             "nombre": "Sala 1 / Capacidad 50", "capacidad": 45, "activo": False,
         }, format="json")
@@ -140,7 +127,6 @@ class ApiReservasTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
 
     def test_editar_reserva_existente_devuelve_200(self):
-        # Regresión: la reserva editada no debe chocar con su propio horario
         res = self.client.put("/api/reservas/1/", {
             "usuario": 1, "espacio": 1, "fecha": "2026-12-15",
             "hora_inicio": "18:00", "hora_fin": "20:00",
@@ -151,8 +137,6 @@ class ApiReservasTests(APITestCase):
 
 
 class VistaBaseDatosTests(APITestCase):
-    """La página /admin/base-datos/ solo es visible para usuarios del admin."""
-
     fixtures = ["datos_iniciales"]
 
     def test_anonimo_es_redirigido_al_login(self):

@@ -13,7 +13,6 @@ const INITIAL_ESPACIO = {
   activo: true,
 };
 
-// Columnas del listado de espacios
 const COLUMNAS = [
   { titulo: "Espacio", render: (esp) => esp.nombre },
   { titulo: "Tipo", render: (esp) => esp.tipo },
@@ -22,17 +21,14 @@ const COLUMNAS = [
   { titulo: "Estado", render: (esp) => (esp.activo ? "Activo" : "Inactivo") },
 ];
 
-// Vista de la pestaña Espacios: CRUD contra /api/espacios/ respetando el catálogo de 20 espacios.
 export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
   const [form, setForm] = useState(INITIAL_ESPACIO);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Conteo de espacios registrados por tipo (para el tope de 10)
   const totalCanchas = useMemo(() => espacios.filter((e) => e.tipo === "CANCHA").length, [espacios]);
   const totalSalas = useMemo(() => espacios.filter((e) => e.tipo === "SALA").length, [espacios]);
 
-  // Regla del ítem del catálogo seleccionado en el formulario
   const regla = useMemo(
     () => CATALOGO_ESPACIOS.find((item) => item.nombre === form.nombre) || CATALOGO_ESPACIOS[0],
     [form.nombre]
@@ -43,8 +39,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
     setForm(INITIAL_ESPACIO);
   };
 
-  // Una opción del catálogo se deshabilita si ya está registrada (salvo el espacio
-  // que se edita) o si su tipo ya alcanzó el tope de 10.
   const estadoOpcion = (item) => {
     const registrado = espacios.find((e) => e.nombre === item.nombre);
     if (registrado && Number(registrado.id) !== Number(editingId)) {
@@ -59,7 +53,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
     return { disabled: false, nota: "" };
   };
 
-  // Al elegir un ítem del catálogo se asignan solos tipo, tarifa y tope de capacidad
   const seleccionarCatalogo = (nombreSeleccionado) => {
     const item = CATALOGO_ESPACIOS.find((c) => c.nombre === nombreSeleccionado);
     if (!item) return;
@@ -72,7 +65,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
     });
   };
 
-  // Valida en el cliente y luego hace POST (nuevo) o PUT (edición)
   const guardar = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -94,7 +86,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
       return;
     }
 
-    // Tipo y tarifa salen del catálogo, no de lo que escriba el usuario
     const payload = {
       nombre: regla.nombre,
       tipo: regla.tipo,
@@ -121,7 +112,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
     }
   };
 
-  // Carga el espacio seleccionado en el formulario
   const editar = (esp) => {
     const item = CATALOGO_ESPACIOS.find((c) => c.nombre === esp.nombre);
     setEditingId(esp.id);
@@ -134,7 +124,6 @@ export default function EspaciosPanel({ espacios, onRecargar, onMensaje }) {
     });
   };
 
-  // DELETE con confirmación previa
   const eliminar = async (id) => {
     if (!window.confirm("¿Eliminar este espacio?")) return;
     onMensaje(null);

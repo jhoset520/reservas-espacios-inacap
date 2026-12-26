@@ -1,5 +1,3 @@
-// Catálogo cerrado de 20 espacios (debe coincidir con CATALOGO_ESPACIOS de backend/reservas/models.py).
-// El usuario nunca escribe nombre ni tarifa: los elige de esta lista.
 export const CATALOGO_ESPACIOS = [
   { nombre: "Cancha 1 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
   { nombre: "Cancha 2 / Fútbol 11", tipo: "CANCHA", maxCapacidad: 40, tarifa: 40000 },
@@ -26,10 +24,8 @@ export const CATALOGO_ESPACIOS = [
   { nombre: "Sala 5 / Capacidad 100", tipo: "SALA", maxCapacidad: 100, tarifa: 120000 },
 ];
 
-// Tope de espacios por tipo (10 canchas y 10 salas), igual que MAX_POR_TIPO del backend
 export const MAX_POR_TIPO = 10;
 
-// Grupos del <select> de la pestaña Espacios
 export const GRUPOS_CATALOGO = [
   { label: "Canchas Fútbol 11 (Máx. 40 pers. — $40.000/h)", filtro: "Fútbol 11" },
   { label: "Canchas Futbolito (Máx. 20 pers. — $20.000/h)", filtro: "Futbolito" },

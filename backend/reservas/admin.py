@@ -3,7 +3,6 @@ from django.contrib import admin
 from .models import Espacio, Reserva, Usuario
 
 
-# Registro de modelos en el panel /admin/ para inspeccionar los datos en producción
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):
     list_display = ("id", "nombre", "telefono", "email")

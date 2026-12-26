@@ -2,9 +2,6 @@ import { CATALOGO_ESPACIOS, GRUPOS_CATALOGO, MAX_POR_TIPO } from "../../constant
 import { clp } from "../../utils/formato";
 import FormActions from "../common/FormActions";
 
-// Formulario para habilitar o configurar un espacio del catálogo cerrado.
-// regla = ítem del catálogo seleccionado (tipo, capacidad máxima y tarifa fija).
-// estadoOpcion(item) indica si una opción del <select> debe aparecer deshabilitada.
 export default function EspacioForm({
   form,
   onChange,
